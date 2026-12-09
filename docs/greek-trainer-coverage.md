@@ -17,7 +17,7 @@ tables** actually serve. Finite verb paradigms need both; infinitives need the d
 | 4 | 12 | 12 | 0 | 12 | 0 | covered |
 | 5 | 24 | 24 | 0 | 19 | 102 | covered |
 | 6 | 7 | 6 | 1 | 6 | 0 | partial |
-| 7 | 14 | 2 | 12 | 1 | 258 | partial |
+| 7 | 14 | 14 | 0 | 12 | 302 | covered |
 | 8 | 17 | 1 | 16 | 1 | 0 | partial |
 | 9 | 26 | 2 | 24 | 2 | 0 | partial |
 | 10 | 20 | 8 | 12 | 8 | 0 | partial |
@@ -144,19 +144,19 @@ tables** actually serve. Finite verb paradigms need both; infinitives need the d
 
 | § | Paradigm | Needs | Drill | Tables | Note |
 |---|---|---|---|---|---|
-| §57 | Future indicative middle | drill, tables | ✗ | ✗ | **not in the trainer yet** |
-| §57 | Aorist indicative middle | drill, tables | ✗ | ✗ | **not in the trainer yet** |
-| §57 | Aorist subjunctive middle | drill, tables | ✗ | ✗ | **not in the trainer yet** |
-| §57 | Aorist optative middle | drill, tables | ✗ | ✗ | **not in the trainer yet** |
-| §57 | Aorist infinitive middle | drill | ✗ | – | **not in the trainer yet** |
-| §59 | Second aorist indicative active of λείπω | drill, tables | ✓ | ✗ | **not in the trainer yet** |
-| §59 | Second aorist indicative middle of λείπω | drill, tables | ✗ | ✗ | **not in the trainer yet** |
-| §59 | Second aorist subjunctive active of λείπω | drill, tables | ✓ | ✗ | **not in the trainer yet** |
-| §59 | Second aorist subjunctive middle of λείπω | drill, tables | ✗ | ✗ | **not in the trainer yet** |
-| §59 | Second aorist optative active of λείπω | drill, tables | ✓ | ✗ | **not in the trainer yet** |
-| §59 | Second aorist optative middle of λείπω | drill, tables | ✗ | ✗ | **not in the trainer yet** |
+| §57 | Future indicative middle | drill, tables | ✓ | ✓ |  |
+| §57 | Aorist indicative middle | drill, tables | ✓ | ✓ |  |
+| §57 | Aorist subjunctive middle | drill, tables | ✓ | ✓ |  |
+| §57 | Aorist optative middle | drill, tables | ✓ | ✓ |  |
+| §57 | Aorist infinitive middle | drill | ✓ | – |  |
+| §59 | Second aorist indicative active of λείπω | drill, tables | ✓ | ✓ |  |
+| §59 | Second aorist indicative middle of λείπω | drill, tables | ✓ | ✓ |  |
+| §59 | Second aorist subjunctive active of λείπω | drill, tables | ✓ | ✓ |  |
+| §59 | Second aorist subjunctive middle of λείπω | drill, tables | ✓ | ✓ |  |
+| §59 | Second aorist optative active of λείπω | drill, tables | ✓ | ✓ |  |
+| §59 | Second aorist optative middle of λείπω | drill, tables | ✓ | ✓ |  |
 | §59 | Second aorist infinitive active of λείπω | drill | ✓ | – |  |
-| §59 | Second aorist infinitive middle of λείπω | drill | ✗ | – | **not in the trainer yet** |
+| §59 | Second aorist infinitive middle of λείπω | drill | ✓ | – |  |
 | §62 | Demonstrative ἐκεῖνος, ἐκείνη, ἐκεῖνο | tables | – | ✓ |  |
 
 ## Unit 8
@@ -519,41 +519,41 @@ or if the line contains Greek.
 | The article | 1 | 1 |
 | Nouns: 1st declension | 14 | 14 |
 | Nouns: 2nd declension | 8 | 8 |
-| Verb ending tables | 1227 | 1227 |
-| Infinitives (Reference page) | 145 | 145 |
+| Verb ending tables | 1461 | 1461 |
+| Infinitives (Reference page) | 203 | 203 |
 | Adjectives | 14 | 14 |
 | Nouns: 3rd declension | 13 | 13 |
 | Pronouns | 14 | 14 |
-| **All** | **1436** | **1436** |
+| **All** | **1728** | **1728** |
 
 ## Vocabulary verbs on the Reference page
 
-Each of the 22 παιδεύω tables on the Reference page is followed by a copy for every verb in the vocabulary
+Each of the 27 παιδεύω tables on the Reference page is followed by a copy for every verb in the vocabulary
 (H&Q's own table where it prints one, otherwise ⚙ built by rule by `build_vocab_drill.py`). A verb that lacks a paradigm
 (a dash in H&Q's principal parts, a deponent, a rule not built yet) is listed under the tables with the reason. Verbs in Units ≤ 5
 fail the build if a copy is missing without a reason.
 
 | Vocabulary unit | Verbs | Copies | Not shown (with reason) |
 |---|---|---|---|
-| 2 | 3 | 66 | 0 |
-| 3 | 4 | 88 | 0 |
-| 4 | 4 | 75 | 14 |
-| 5 | 4 | 88 | 0 |
-| 6 | 4 | 77 | 11 |
-| 7 | 3 | 66 | 0 |
-| 8 | 2 | 24 | 22 |
-| 9 | 4 | 88 | 0 |
-| 10 | 6 | 119 | 14 |
-| 11 | 6 | 85 | 49 |
-| 12 | 7 | 57 | 101 |
-| 13 | 7 | 51 | 109 |
-| 14 | 7 | 73 | 86 |
-| 15 | 6 | 54 | 85 |
-| 16 | 6 | 70 | 66 |
-| 17 | 7 | 67 | 92 |
-| 18 | 9 | 84 | 118 |
-| 19 | 9 | 67 | 133 |
-| 20 | 7 | 51 | 106 |
+| 2 | 3 | 81 | 0 |
+| 3 | 4 | 108 | 0 |
+| 4 | 4 | 95 | 14 |
+| 5 | 4 | 108 | 0 |
+| 6 | 4 | 97 | 11 |
+| 7 | 3 | 81 | 0 |
+| 8 | 2 | 30 | 26 |
+| 9 | 4 | 108 | 0 |
+| 10 | 6 | 146 | 17 |
+| 11 | 6 | 101 | 63 |
+| 12 | 7 | 67 | 126 |
+| 13 | 7 | 59 | 136 |
+| 14 | 7 | 93 | 101 |
+| 15 | 6 | 59 | 110 |
+| 16 | 6 | 80 | 86 |
+| 17 | 7 | 82 | 112 |
+| 18 | 9 | 106 | 141 |
+| 19 | 9 | 76 | 169 |
+| 20 | 7 | 60 | 132 |
 
 ## Principal parts page
 
@@ -593,7 +593,7 @@ The check fails if a vocabulary word can't be found, or typing its first word wi
 
 ## Formation lines name their principal part
 
-Every served verb table (1601 of them, 1581 distinct lines) has a “Formation:” line, and every stem in it names
+Every served verb table (1893 of them, 1873 distinct lines) has a “Formation:” line, and every stem in it names
 the principal part it comes from, in that table's own verb: “Unaugmented aorist passive stem (PP VI ἐπαιδεύθην − augment − ην → παιδευθ-)”.
 The check fails if a stem has no PP, the PP is the wrong one for the tense and voice, the cited form isn't the verb's own part
 (or is a dash in H&Q), or the stem shown isn't the part minus its ending. Infinitive tables get one clause per row
@@ -605,8 +605,8 @@ taught through N as a row (a “—” row with the reason when the verb lacks t
 | Principal part | Citations |
 |---|---|
 | PP I | 649 |
-| PP II | 66 |
-| PP III | 238 |
+| PP II | 121 |
+| PP III | 475 |
 | PP IV | 192 |
 | PP V | 172 |
 | PP VI | 284 |
@@ -629,18 +629,18 @@ earlier words. A parse is graded against every parse its form has in Units 1–N
 | 4 | 609 | 1467 | 743 | 460 | 240 | 24 | 0 |
 | 5 | 1547 | 3014 | 1940 | 570 | 480 | 24 | 0 |
 | 6 | 705 | 3719 | 2381 | 690 | 600 | 24 | 24 |
-| 7 | 542 | 4261 | 2759 | 740 | 690 | 24 | 48 |
-| 8 | 222 | 4483 | 2891 | 770 | 750 | 24 | 48 |
-| 9 | 722 | 5205 | 3395 | 820 | 870 | 24 | 96 |
-| 10 | 815 | 6020 | 4075 | 895 | 930 | 24 | 96 |
-| 11 | 575 | 6595 | 4556 | 935 | 960 | 24 | 120 |
-| 12 | 345 | 6940 | 4871 | 965 | 960 | 24 | 120 |
-| 13 | 393 | 7333 | 5144 | 1025 | 1020 | 24 | 120 |
-| 14 | 604 | 7937 | 5548 | 1045 | 1200 | 24 | 120 |
-| 15 | 418 | 8355 | 5840 | 1045 | 1260 | 24 | 186 |
-| 16 | 516 | 8871 | 6232 | 1085 | 1344 | 24 | 186 |
-| 17 | 692 | 9563 | 6604 | 1105 | 1644 | 24 | 186 |
-| 18 | 505 | 10068 | 7075 | 1115 | 1644 | 24 | 210 |
-| 19 | 588 | 10656 | 7453 | 1145 | 1824 | 24 | 210 |
-| 20 | 313 | 10969 | 7736 | 1175 | 1824 | 24 | 210 |
+| 7 | 1117 | 4836 | 3334 | 740 | 690 | 24 | 48 |
+| 8 | 253 | 5089 | 3497 | 770 | 750 | 24 | 48 |
+| 9 | 822 | 5911 | 4101 | 820 | 870 | 24 | 96 |
+| 10 | 947 | 6858 | 4913 | 895 | 930 | 24 | 96 |
+| 11 | 651 | 7509 | 5470 | 935 | 960 | 24 | 120 |
+| 12 | 400 | 7909 | 5840 | 965 | 960 | 24 | 120 |
+| 13 | 431 | 8340 | 6151 | 1025 | 1020 | 24 | 120 |
+| 14 | 704 | 9044 | 6655 | 1045 | 1200 | 24 | 120 |
+| 15 | 448 | 9492 | 6977 | 1045 | 1260 | 24 | 186 |
+| 16 | 566 | 10058 | 7419 | 1085 | 1344 | 24 | 186 |
+| 17 | 767 | 10825 | 7866 | 1105 | 1644 | 24 | 186 |
+| 18 | 617 | 11442 | 8449 | 1115 | 1644 | 24 | 210 |
+| 19 | 632 | 12074 | 8871 | 1145 | 1824 | 24 | 210 |
+| 20 | 357 | 12431 | 9198 | 1175 | 1824 | 24 | 210 |
 

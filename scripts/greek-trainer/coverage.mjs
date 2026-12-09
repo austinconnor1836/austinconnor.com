@@ -546,7 +546,7 @@ function quizAudit(trainer) {
       else for (let r = 0; r < 3; r++) for (let c = 0; c < 2; c++) for (const f of ((t.full || t.cells)[r]?.[c] || []))
         cb(t, vparse(nfc(t.lemma), t.tense, t.mood, t.voice, r + 1, c ? "plural" : "singular"), f, t.tense);
     } };
-    const infUnit = new Map(trainer.pool.book.filter(it => it.mood === "infinitive" && it.src === "book").map(it => [`${it.tense}|${it.voice}`, it.tenseUnit]));
+    const infUnit = new Map(trainer.pool.book.filter(it => it.mood === "infinitive" && it.src === "book" && nfc(it.lemma) === nfc("παιδεύω")).map(it => [`${it.tense}|${it.voice}`, it.tenseUnit]));
     walk(trainer.refTables(u, false), (t, k, f, tense) => {
       verbForms++; want.set(k, true);
       const it = T.get(k);
@@ -762,7 +762,9 @@ function combosAudit(trainer) {
   for (let u = 1; u <= 20; u++) for (const mode of ["only", "through"]) {
     const where = `Forms at a glance, ${mode === "only" ? `Unit ${u} only` : `Units 1–${u}`}`;
     const want = new Set();
-    for (const t of trainer.tables({ unit: u, mode })) if (t.tense && t.mood) want.add(`${t.tense}|${t.mood}|${t.voice || "active"}`);
+    // λείπω's printed 2nd aorist (§59) is its own row, beside παιδεύω's 1st aorist: "…|2nd aorist".
+    const keyOf = t => `${t.tense}|${t.mood}|${t.voice || "active"}` + (t.variant === "second aorist" ? "|2nd aorist" : "");
+    for (const t of trainer.tables({ unit: u, mode })) if (t.tense && t.mood) want.add(keyOf(t));
     for (const t of trainer.refTables(u, mode === "only")) {
       // The Reference page's "Unit N only" keeps every παιδεύω table through N (it narrows the vocabulary verbs), so a
       // Unit N only row is a table (or infinitive table) from Unit N itself.
@@ -770,9 +772,14 @@ function combosAudit(trainer) {
       if (t.section === "inf") t.rows.forEach((r, i) => { if (!t.dash?.[i]) want.add(`${r.toLowerCase()}|infinitive|${t.voice || "active"}`); });
       else if (t.tense && t.mood) want.add(`${t.tense}|${t.mood}|${t.voice || "active"}`);
     }
+    // λείπω's 2nd aorist infinitives (λιπεῖν, λιπέσθαι, §59) have no Ending-tables card (those are παιδεύω's, check 17);
+    // they are rows of λείπω's infinitive table on the Reference page, so the glance shows them with Endings "—".
+    const inf2 = it => it.src === "book" && it.variant === "second aorist" && it.mood === "infinitive"
+      && (mode === "only" ? it.tenseUnit === u : it.tenseUnit <= u);
+    for (const it of trainer.pool.book) if (inf2(it)) want.add(`aorist|infinitive|${it.voice || "active"}|2nd aorist`);
     const got = trainer.combos(u, mode);
     rows += got.length;
-    const cards = trainer.tables({ unit: u, mode }).filter(t => nfc(t.lemma || "") === MODEL && t.tense && t.mood);
+    const cards = trainer.tables({ unit: u, mode }).filter(t => t.tense && t.mood);
     const count = new Map();
     for (const r of got) count.set(r.key, (count.get(r.key) || 0) + 1);
     for (const k of want) if (!count.has(k)) bad.push(`${where}: no row for ${k.replace(/\|/g, " ")} (it is on the Ending tables or the Reference page)`);
@@ -787,14 +794,16 @@ function combosAudit(trainer) {
       const n = ppNum(r.tense, r.voice);
       if (!r.ppText.startsWith(`PP ${ROMAN[n - 1]} `)) bad.push(`${id}: cites “${r.ppText}”, but H&Q §19 builds it on PP ${ROMAN[n - 1]}`);
       const stem = deAcc(r.part.stem), form = deAcc(r.form);
-      if (!form.startsWith(stem)) bad.push(`${id}: stem ${r.part.stem}- isn't the start of παιδεύω's ${r.form}`);
+      if (!form.startsWith(stem)) bad.push(`${id}: stem ${r.part.stem}- isn't the start of ${r.lemma}'s ${r.form}`);
+      if (nfc(r.lemma) !== MODEL && r.variant !== "second aorist") bad.push(`${id}: a row of ${r.lemma}, not παιδεύω, that isn't a 2nd aorist`);
       const mustAug = r.tense === "imperfect" || r.tense === "pluperfect" || (r.tense === "aorist" && r.mood === "indicative");
       const noAug = (r.tense === "aorist" && r.mood !== "indicative") || (r.tense === "future" && r.voice === "passive");
       if (mustAug !== r.ppText.includes("+ augment") || noAug !== r.ppText.includes("− augment"))
         bad.push(`${id}: “${r.ppText}” has the augment wrong`);
-      const card = cards.find(t => t.tense === r.tense && t.mood === r.mood && (t.voice || "active") === r.voice);
+      const card = cards.find(t => nfc(t.lemma || "") === nfc(r.lemma) && keyOf(t) === r.key);
       const e = r.endings, cell = x => x && x.length ? x.join(" / ") : "—";
-      if (!String(r.endingsText || "").trim() || !e) bad.push(`${id}: no Endings`);
+      if (r.variant === "second aorist" && r.mood === "infinitive") { if (e || card) bad.push(`${id}: a 2nd aorist infinitive with an Endings card`); }
+      else if (!String(r.endingsText || "").trim() || !e) bad.push(`${id}: no Endings`);
       else if (!card) bad.push(`${id}: Endings, but no Ending-tables card for it`);
       else if (JSON.stringify(e.cells) !== JSON.stringify(card.cells)) bad.push(`${id}: Endings ${JSON.stringify(e.cells)} aren't the card's ${JSON.stringify(card.cells)}`);
       else if (r.mood === "infinitive" ? e.inf !== cell(card.cells[0][0]) || !e.inf.trim()
@@ -833,7 +842,8 @@ function ppMapAudit(trainer) {
         bad.push(`${id}: Builds ${JSON.stringify(got)} aren't the combo rows citing PP ${m.R} ${JSON.stringify(want)}`);
       if (!String(m.text || "").trim()) bad.push(`${id}: no Builds text`);
       for (const tense of new Set(got.map(k => k.split("|")[0]))) if (!new RegExp(`\\b${tense}\\b`).test(m.text)) bad.push(`${id}: “${m.text}” doesn't name the ${tense}`);
-      const part = combos.find(r => r.part?.n === m.n)?.part?.pp;
+      const citing = combos.filter(r => r.part?.n === m.n);
+      const part = (citing.find(r => nfc(r.lemma) === nfc("παιδεύω")) || citing[0])?.part?.pp;
       if (!part || nfc(m.pp) !== nfc(part)) bad.push(`${id}: Example ${m.pp} isn't παιδεύω's PP ${m.R} (${part})`);
       for (const r of combos.filter(r => r.part?.n === m.n && r.tense === "pluperfect" && r.mood === "indicative"))
         if (!m.text.includes(nfc(r.form))) bad.push(`${id}: “${m.text}” doesn't show the pluperfect ${r.voice} ${r.form}`);
