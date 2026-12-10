@@ -2640,7 +2640,7 @@ function gradeEnglish(given, parses) {
   // Stable anchors for the jump menu, one per tense + mood + voice: #/reference/<unit>?p=impf-ind-pass,
   // perf-inf-pass. An infinitive table (several tenses) also answers to inf-<voice>-u<unit>.
   const AB = { present: "pres", imperfect: "impf", future: "fut", aorist: "aor", perfect: "perf", pluperfect: "plpf",
-    indicative: "ind", subjunctive: "subj", optative: "opt", active: "act", passive: "pass" };
+    indicative: "ind", subjunctive: "subj", optative: "opt", active: "act", middle: "mid", passive: "pass" };
   const anchorOf = t => t.section === "inf" ? `inf-${AB[t.voice || "active"]}-u${t.tenseUnit}`
     : t.tense ? `${AB[t.tense]}-${AB[t.mood]}-${AB[t.voice || "active"]}` : null;
   const TENSES = ["present", "imperfect", "future", "aorist", "perfect", "pluperfect"], MOODS = ["indicative", "subjunctive", "optative"];

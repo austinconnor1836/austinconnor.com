@@ -98,7 +98,7 @@
 //      tables or the Reference page show in the same scope (a verb card, an infinitive card, a παιδεύω table or an
 //      infinitive-table row), has two rows for one, or has a row neither page shows; a row has no English or no
 //      principal-part text, cites the wrong part (H&Q §19), or shows a stem that παιδεύω's printed 1st sg. doesn't start
-//      with (the stem + ησ for the future passive); its Reference link doesn't land on a rendered table; or its Endings
+//      with (the stem + ησ for the future passive); its Reference link has "undefined" in it or doesn't land on a rendered table; or its Endings
 //      are empty or aren't the matching Ending-tables card's endings (παιδεύω's card, the vowel-stem one for the perfect /
 //      pluperfect passive; an infinitive row shows its card's single ending, a finite row all six persons). A middle that
 //      H&Q p. 164 says is the passive's forms (παιδεύω's drill items with sameAs "passive") is a row with no table of its
@@ -824,6 +824,7 @@ function combosAudit(trainer) {
           || [...e.sg, ...e.pl].length !== 6 || ![...e.sg, ...e.pl].some(x => x !== "—"))
         bad.push(`${id}: Endings “${r.endingsText}” don't match the card's`);
       if (!r.href) bad.push(`${id}: no Reference link`);
+      else if (r.href.includes("undefined")) bad.push(`${id}: Reference link ${r.href} has "undefined" in it`);
       else {
         const m = r.href.match(/^#\/reference\/(\d+)\?p=([^&]+)&v=(.+)$/);
         if (!m || !rendered(Number(m[1])).has(`ref-${m[2]}--${m[3]}`)) bad.push(`${id}: Reference link ${r.href} doesn't land on a rendered table`);
