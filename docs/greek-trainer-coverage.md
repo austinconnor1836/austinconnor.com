@@ -17,7 +17,7 @@ tables** actually serve. Finite verb paradigms need both; infinitives need the d
 | 4 | 12 | 12 | 0 | 12 | 0 | covered |
 | 5 | 24 | 24 | 0 | 19 | 102 | covered |
 | 6 | 7 | 6 | 1 | 6 | 0 | partial |
-| 7 | 14 | 14 | 0 | 12 | 302 | covered |
+| 7 | 14 | 14 | 0 | 12 | 340 | covered |
 | 8 | 17 | 1 | 16 | 1 | 0 | partial |
 | 9 | 26 | 2 | 24 | 2 | 0 | partial |
 | 10 | 20 | 8 | 12 | 8 | 0 | partial |

@@ -100,7 +100,9 @@
 //      principal-part text, cites the wrong part (H&Q §19), or shows a stem that παιδεύω's printed 1st sg. doesn't start
 //      with (the stem + ησ for the future passive); its Reference link doesn't land on a rendered table; or its Endings
 //      are empty or aren't the matching Ending-tables card's endings (παιδεύω's card, the vowel-stem one for the perfect /
-//      pluperfect passive; an infinitive row shows its card's single ending, a finite row all six persons).
+//      pluperfect passive; an infinitive row shows its card's single ending, a finite row all six persons). A middle that
+//      H&Q p. 164 says is the passive's forms (παιδεύω's drill items with sameAs "passive") is a row with no table of its
+//      own: its Endings are the passive card's (through the unit) and its link the passive table.
 //  21. the Quiz page's focus (mode) selector, every unit 1–20, both scopes: a focus's pool isn't exactly the bank's items of
 //      its parts of speech (Verbs = verb; Nouns = noun + the article; Adjectives = adj), All isn't the whole bank and the
 //      union of the three plus the All-only pronouns, Translate under Nouns/Adjectives empties a quiz the focus has items
@@ -777,9 +779,18 @@ function combosAudit(trainer) {
     const inf2 = it => it.src === "book" && it.variant === "second aorist" && it.mood === "infinitive"
       && (mode === "only" ? it.tenseUnit === u : it.tenseUnit <= u);
     for (const it of trainer.pool.book) if (inf2(it)) want.add(`aorist|infinitive|${it.voice || "active"}|2nd aorist`);
+    // H&Q p. 164's middles that are the passive's forms (sameAs "passive", Unit 7) have no table of their own: they are
+    // rows from παιδεύω's drill items, and their Endings and Reference link are the passive's (through the unit).
+    const sameAs = new Map();
+    for (const it of trainer.pool.book) if (it.src === "book" && it.sameAs && nfc(it.lemma) === MODEL
+      && (mode === "only" ? it.tenseUnit === u : it.tenseUnit <= u)) {
+      const k = `${it.tense}|${it.mood}|${it.voice}`;
+      want.add(k); sameAs.set(k, it.sameAs);
+    }
     const got = trainer.combos(u, mode);
     rows += got.length;
     const cards = trainer.tables({ unit: u, mode }).filter(t => t.tense && t.mood);
+    const cardsThru = mode === "only" ? trainer.tables({ unit: u, mode: "through" }).filter(t => t.tense && t.mood) : cards;
     const count = new Map();
     for (const r of got) count.set(r.key, (count.get(r.key) || 0) + 1);
     for (const k of want) if (!count.has(k)) bad.push(`${where}: no row for ${k.replace(/\|/g, " ")} (it is on the Ending tables or the Reference page)`);
@@ -800,7 +811,9 @@ function combosAudit(trainer) {
       const noAug = (r.tense === "aorist" && r.mood !== "indicative") || (r.tense === "future" && r.voice === "passive");
       if (mustAug !== r.ppText.includes("+ augment") || noAug !== r.ppText.includes("− augment"))
         bad.push(`${id}: “${r.ppText}” has the augment wrong`);
-      const card = cards.find(t => nfc(t.lemma || "") === nfc(r.lemma) && keyOf(t) === r.key);
+      if (sameAs.has(r.key) !== !!r.sameAs || (r.sameAs && r.sameAs !== sameAs.get(r.key))) bad.push(`${id}: sameAs ${r.sameAs} isn't the drill item's ${sameAs.get(r.key)}`);
+      const cardKey = r.sameAs ? `${r.tense}|${r.mood}|${r.sameAs}` : r.key;
+      const card = (r.sameAs ? cardsThru : cards).find(t => nfc(t.lemma || "") === nfc(r.lemma) && keyOf(t) === cardKey);
       const e = r.endings, cell = x => x && x.length ? x.join(" / ") : "—";
       if (r.variant === "second aorist" && r.mood === "infinitive") { if (e || card) bad.push(`${id}: a 2nd aorist infinitive with an Endings card`); }
       else if (!String(r.endingsText || "").trim() || !e) bad.push(`${id}: no Endings`);
