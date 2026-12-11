@@ -1985,8 +1985,13 @@ function gradeEnglish(given, parses) {
     const pp5 = ppDash(pps[4]) ? null : ppAlts(pps[4])[0];
     const fam = pp5 && CONS_FAMILIES.find(f => deAccent(pp5).endsWith(f.pp));
     const pp1 = deAccent(ppAlts(pps[0] || v.lemma)[0] || v.lemma).replace(/(ομαι|ω)$/, "");
-    return { cons: CONS_LETTER.test(pp1), family: fam ? fam.name : pp5 ? VOWEL_STEMS : null };
+    // Its aorist (PP III): first (-α, -άμην) or second (thematic -ον, -όμην); anything else (root ἔβην, none) is neither.
+    const pp3 = ppDash(pps[2]) ? [] : ppAlts(pps[2]).map(deAccent);
+    const aor = pp3.length && pp3.every(a => /(ον|ομην)$/.test(a)) ? "second" : pp3.length && pp3.every(a => /(α|αμην)$/.test(a)) ? "first" : null;
+    return { cons: CONS_LETTER.test(pp1), family: fam ? fam.name : pp5 ? VOWEL_STEMS : null, aor };
   }
+  // The aorist type a card's forms are (first or second), or null when it isn't an aorist active/middle card.
+  const cardAorist = t => t.tense === "aorist" && (t.voice || "active") !== "passive" ? (t.variant === "second aorist" ? "second" : "first") : null;
   const uvKeyOf = t => `${t.tense}|${t.mood}|${t.voice || "active"}`;
   function unitVerbFor(t) {
     const key = uvKeyOf(t), u = t.tenseUnit;
@@ -1999,6 +2004,10 @@ function gradeEnglish(given, parses) {
       let cands = DRILL_BUILT.verbs.filter(v => v.unit === unit).map(v => ({ v, lemma: nfc(v.lemma),
         p: v.paradigms.find(p => `${p.tense}|${p.mood}|${p.voice || "active"}` === key), kind: verbKind(v) }))
         .filter(c => c.p && c.p.forms.some(f => f && f.length) && !printed(c.lemma));
+      // A first-aorist card never shows a second aorist (ἔλιπον), nor a second-aorist card a first (κλέπτω's ἔκλεψα):
+      // no verb of the card's own type in scope means no example verb on that card.
+      const aor = cardAorist(t);
+      if (aor) cands = cands.filter(c => c.kind.aor === aor);
       if (t.stemType) cands = cands.filter(c => c.kind.family === t.stemType);
       else if (cands.some(c => c.kind.cons)) cands = cands.filter(c => c.kind.cons);
       if (!cands.length) continue;

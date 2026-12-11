@@ -86,8 +86,10 @@
 //  18. an Ending-tables card's third, display-only table (t.unitVerb: a vocabulary verb ⚙ built by rule) shows forms
 //      that aren't exactly that verb's ⚙ built copy on the Reference page (same tense · mood · voice, every cell, the
 //      infinitive's row for an infinitive card); the copy isn't ⚙ built (a verb H&Q prints is never used); the verb isn't
-//      from the card's unit and isn't labelled with its own (earlier) unit; or a §43c stem-type card's verb is of another
-//      stem type. Checked on every unit 1–20, both scopes.
+//      from the card's unit and isn't labelled with its own (earlier) unit; a §43c stem-type card's verb is of another
+//      stem type; or an aorist active/middle card's verb has the other aorist type (PP III in -α/-άμην is first, in
+//      -ον/-όμην second): a 2nd-aorist card (λείπω's) never shows a 1st aorist like κλέπτω's ἔκλεψα, nor a 1st-aorist
+//      card a 2nd. Checked on every unit 1–20, both scopes.
 //  19. the Quiz page's test bank (#/quiz, every unit 1–20, both scopes) leaves out a form on the Reference page's per-verb
 //      tables, has a verb item that isn't on the page, or puts an item in "Unit N only" that is neither a Unit N word nor a
 //      form first taught in Unit N; the noun/adjective declension rule doesn't reproduce a printed 1st/2nd-declension
@@ -730,6 +732,10 @@ function unitVerbAudit(trainer) {
   const famOf = lemma => { const pp5 = (trainer.built.verbs.find(v => nfc(v.lemma) === nfc(lemma))?.pp || [])[4] || "";
     const d = nfc(pp5).normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     return /μμαι$/.test(d) ? "labial" : /γμαι$/.test(d) ? "palatal" : /σμαι$/.test(d) ? "dental" : "vowel"; };
+  // The verb's aorist type from its PP III, written out independently of the trainer's verbKind.
+  const aorOf = lemma => { const pp3 = (trainer.built.verbs.find(v => nfc(v.lemma) === nfc(lemma))?.pp || [])[2] || "";
+    const alts = isDashPart(pp3) ? [] : nfc(pp3).split(/\s+or\s+/).map(a => bare(a.replace(/\([^)]*\)/g, "").trim()));
+    return alts.length && alts.every(a => /(ον|ομην)$/.test(a)) ? "second" : alts.length && alts.every(a => /(α|αμην)$/.test(a)) ? "first" : null; };
   let tables = 0;
   for (let u = 1; u <= 20; u++) for (const mode of ["only", "through"]) for (const t of trainer.tables({ unit: u, mode })) {
     const uv = t.unitVerb;
@@ -753,6 +759,10 @@ function unitVerbAudit(trainer) {
     if (vu > t.tenseUnit) bad.push(`${where}: Unit ${vu} vocabulary on a Unit ${t.tenseUnit} card`);
     if (vu < t.tenseUnit && !uv.earlier) bad.push(`${where}: Unit ${vu} vocabulary on a Unit ${t.tenseUnit} card, not labelled with its unit`);
     if (t.stemType && !t.stemType.startsWith(famOf(uv.lemma))) bad.push(`${where}: a ${famOf(uv.lemma)} stem on the ${t.stemType} card`);
+    if (t.tense === "aorist" && voice !== "passive") {
+      const want = t.variant === "second aorist" ? "second" : "first", have = aorOf(uv.lemma);
+      if (have !== want) bad.push(`${where}: a ${have || "non-thematic"} aorist (PP III) on a ${want}-aorist card`);
+    }
   }
   return { bad, tables };
 }
