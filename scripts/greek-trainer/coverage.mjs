@@ -107,7 +107,7 @@
 //      pluperfect passive; an infinitive row shows its card's single ending, a finite row all six persons). A middle that
 //      H&Q p. 164 says is the passive's forms (παιδεύω's drill items with sameAs "passive") is a row with no table of its
 //      own: its Endings are the passive card's (through the unit) and its link the passive table.
-//      A middle row's English has both senses on two lines: "for oneself" and the causative "cause to be …" (§57); and
+//      A middle row's English has both senses on two lines: "for oneself" and the causative "cause (someone) to be …" (§57, §58); and
 //      the drill's typed-English grader takes either sense for a middle (and the causative never for a passive).
 //  21. the Quiz page's focus (mode) selector, every unit 1–20, both scopes: a focus's pool isn't exactly the bank's items of
 //      its parts of speech (Verbs = verb; Nouns = noun + the article; Adjectives = adj), All isn't the whole bank and the
@@ -123,6 +123,12 @@
 //      aorist infinitive passive (-ῆναι, p. 118), perfect infinitive active (-έναι, p. 63), λείπω's 2nd aorist
 //      infinitives (-εῖν, -έσθαι, p. 171); a recessive paradigm (e.g. the aorist subjunctive active) shows an accent;
 //      or a fixed-accent card doesn't accept its endings typed without accents.
+//  24. a verb with a special middle meaning (H&Q §58, pp. 168–169: παύομαι "stop (oneself), cease", γράφομαι "indict",
+//      λῡ́ομαι "ransom" …; and the later vocabularies' "(mid.) …") isn't in the trainer's SPECIAL_MIDDLE table with H&Q's
+//      section and page (§58: p. 168; a vocabulary middle: its Greek–English Vocabulary page, whose definition prints it);
+//      one of its Reference middle tables (Units 1–20) doesn't show the special meaning, or shows the general "stop for
+//      myself" sense where H&Q gives only the special one; the drill grader refuses the special meaning or (so earlier
+//      answers still count) the general senses; or an Ending-tables example verb on a middle card doesn't give it.
 // Units above supportedThrough are reported (and listed on the unit screens), not failed.
 import fs from "node:fs";
 import { loadTrainer, TRAINER } from "./load-trainer.mjs";
@@ -832,7 +838,7 @@ function combosAudit(trainer) {
       const id = `${where}, ${r.label}`;
       if (!String(r.english || "").trim()) bad.push(`${id}: no English`);
       // A middle's English gives both senses: H&Q's "for oneself" and the causative "cause to be …" (§57), on two lines.
-      if (r.voice === "middle" && !(/\bfor (myself|oneself)\b/.test(r.english) && /\bcaus(e|ed|ing) to be\b/.test(r.english) && r.enLines?.length === 2))
+      if (r.voice === "middle" && !(/\bfor (myself|oneself)\b/.test(r.english) && /\bcaus(e|ed|ing) (someone )?to be\b/.test(r.english) && r.enLines?.length === 2))
         bad.push(`${id}: middle English “${r.english}” lacks the “for oneself” or the causative “cause to be …” sense`);
       if (!String(r.ppText || "").trim()) { bad.push(`${id}: no principal part`); continue; }
       const n = ppNum(r.tense, r.voice);
@@ -1264,6 +1270,68 @@ for (const b of quizFocus.bad) failures.push(b);
     for (const a of no) if (g(a, [it]).ok) failures.push(`middle English grading: “${a}” is accepted for ${tense} ${mood} ${voice}`);
   }
 }
+// 24. Special middle meanings (H&Q §58, p. 168, and the later vocabularies).
+const special = (() => {
+  const bad = [], SP = trainer.specialMiddle, P = nfc("παιδεύω");
+  // H&Q §58's list (p. 168), with a word of each special meaning that its middle tables must show.
+  const S58 = { "ἄρχω": "begin", "γράφω": "indict", "διδάσκω": "to be taught", "θῡ́ω": "consult the gods", "λῡ́ω": "ransom",
+    "παιδεύω": "cause someone to be educated", "παύω": "cease", "πείθω": "obey", "τάττω": "order of battle", "φυλάττω": "on guard against" };
+  for (const [k, word] of Object.entries(S58)) {
+    const sp = SP.get(nfc(k));
+    if (!sp) { bad.push(`special middle: H&Q §58's ${k} isn't in SPECIAL_MIDDLE`); continue; }
+    if (sp.section !== "§58" || sp.page !== 168) bad.push(`special middle: ${k} cites ${sp.section}, p. ${sp.page}, not H&Q §58, p. 168`);
+    sp.word = word;
+  }
+  const known = new Set([P, ...trainer.built.verbs.map(v => nfc(v.lemma))]);
+  for (const [k, sp] of SP) {
+    if (S58[k] || sp.section === "§58") { if (!S58[k]) bad.push(`special middle: ${k} cites §58, but §58 doesn't list it`); continue; }
+    // A vocabulary middle: H&Q's Greek–English Vocabulary prints it on the cited page.
+    const g = trainer.glossary.entries.find(e => nfc(e.headword.split(",")[0].trim()) === k);
+    if (!g) bad.push(`special middle: ${k} has no Greek–English Vocabulary entry`);
+    else if (g.page !== sp.page || !nfc(g.definition).includes(nfc(sp.hq))) bad.push(`special middle: ${k} “${sp.hq}”, p. ${sp.page} isn't H&Q's “${g.definition}”, p. ${g.page}`);
+  }
+  let tables = 0, verbs = new Set();
+  const checkNote = (t, id) => { if (!/Special middle meaning \(H&Q [^)]*p\. \d+\)/.test(t.sounds.note || "")) bad.push(`${id}: no H&Q citation note (“${t.sounds.note}”)`); };
+  const enOf = new Map(trainer.built.verbs.map(v => [nfc(v.lemma), v.en]));
+  enOf.set(P, ["educate"]);
+  for (const t of trainer.refTables(20, false)) {
+    const k = nfc(t.lemma || ""), sp = SP.get(k);
+    if (!sp || (t.voice || "active") !== "middle" || t.enAs || !t.sounds) continue;
+    tables++; verbs.add(k);
+    const text = t.sounds.lines.map(l => l[1]).join(" · "), id = `special middle: ${k} ${t.section === "inf" ? "infinitive" : `${t.tense} ${t.mood}`} middle`;
+    // The meaning's base form shows in the future indicative and the infinitives ("will cease", "to cease").
+    if (!(t.section === "inf" || (t.tense === "future" && t.mood === "indicative"))) { checkNote(t, id); continue; }
+    const first = sp.en[0][0].replace(/\{self\}/g, t.section === "inf" ? "oneself" : "myself").replace(/\{own\}/g, t.section === "inf" ? "one's" : "my").replace(/^be /, "");
+    if (sp.word && !text.includes(sp.word)) bad.push(`${id}: English “${text.slice(0, 120)}…” lacks H&Q's “${sp.word}”`);
+    if (!text.includes(first)) bad.push(`${id}: English lacks the special meaning “${sp.en[0][0]}”`);
+    const base = enOf.get(k)?.[0];
+    if (!sp.keepSelf && base && new RegExp(`\\b${base} for (myself|oneself)\\b`).test(text)) bad.push(`${id}: shows the general “${base} for myself”, but H&Q gives only the special meaning`);
+    checkNote(t, id);
+  }
+  for (const k of known) if (SP.has(k) && trainer.built.verbs.find(v => nfc(v.lemma) === k)?.paradigms.some(p => p.voice === "middle") && !verbs.has(k))
+    bad.push(`special middle: ${k} has built middle forms but no Reference middle table shows its special meaning`);
+  // παύω's future indicative middle, 1st sg.: "I will stop (myself) / I will cease" shown; the old senses still graded.
+  const pf = trainer.refTables(20, false).find(t => nfc(t.lemma || "") === nfc("παύω") && t.tense === "future" && t.mood === "indicative" && t.voice === "middle");
+  const cell = pf?.sounds?.lines[0]?.[1].split(" · ")[0] || "";
+  if (!/\bI will cease\b/.test(cell) || /for myself|to be stopped/.test(cell)) bad.push(`special middle: παύω future middle 1st sg. English is “${cell}”, not “I will stop (myself) / I will cease”`);
+  const it = { lemma: nfc("παύω"), tense: "future", mood: "indicative", voice: "middle", person: 1, number: "singular", english: cell.split(" / ")[0] };
+  for (const a of ["I will cease", "I will stop", "I will stop myself", "I shall cease", "I'll stop for myself", "I will cause to be stopped"])
+    if (!trainer.gradeEnglish(a, [it]).ok) bad.push(`special middle grading: “${a}” is refused for παύω future middle 1st sg.`);
+  for (const a of ["I will be stopped", "I will stop them"]) if (trainer.gradeEnglish(a, [it]).ok) bad.push(`special middle grading: “${a}” is accepted for παύω future middle 1st sg.`);
+  const pa = trainer.pool.book.find(x => x.src === "book" && nfc(x.lemma) === P && x.tense === "future" && x.mood === "indicative" && x.voice === "middle" && x.person === 1 && x.number === "singular");
+  for (const a of ["I will cause someone to be educated", "I will cause someone to be taught", "I shall educate for myself"])
+    if (!pa || !trainer.gradeEnglish(a, [pa]).ok) bad.push(`special middle grading: “${a}” is refused for παιδεύω future middle 1st sg.`);
+  // Ending tables: a middle card's example verb with a special middle gives it (none today: Unit 7's verbs have none).
+  let examples = 0;
+  for (let u = 1; u <= 20; u++) for (const mode of ["only", "through"]) for (const t of trainer.tables({ unit: u, mode })) {
+    const uv = t.unitVerb, sp = uv && t.voice === "middle" && SP.get(nfc(uv.lemma));
+    if (!sp) continue;
+    examples++;
+    if (!String(uv.english || "").includes(sp.hq) || !uv.english.includes(`p. ${sp.page}`)) bad.push(`special middle: Ending tables Unit ${u} ${mode}, ${t.label}: example ${uv.lemma} “${uv.english}” lacks “${sp.hq}”`);
+  }
+  return { bad, tables, verbs: verbs.size, table: SP.size, examples };
+})();
+for (const b of special.bad) failures.push(b);
 for (const b of vocabCards.bad) failures.push(b);
 const live = loadTrainerCoverage(trainer.html);
 if (!WRITE && JSON.stringify(live) !== JSON.stringify(block))
@@ -1300,4 +1368,5 @@ console.log(`greek-trainer: Forms at a glance PP map: ${ppMap.rows} principal-pa
 { const z = vocabCards.sizes;
   console.log(`greek-trainer: Vocabulary flashcards: every deck = the Vocabulary list's words, both faces non-empty (${vocabCards.cards} cards over every unit, both scopes). `
     + `Unit only: ${[1, 2, 3, 4, 5].map(u => `U${u} ${z[`${u}|only`]}`).join(", ")}; through: ${[1, 2, 3, 4, 5].map(u => `1–${u} ${z[`${u}|through`]}`).join(", ")}.`); }
+console.log(`greek-trainer: Special middles: ${special.table} verbs in SPECIAL_MIDDLE (H&Q §58 + vocabularies), ${special.tables} Reference middle tables of ${special.verbs} verbs show the special meaning; ${special.examples} Ending-tables example verbs.`);
 console.log("greek-trainer coverage check passed.");
