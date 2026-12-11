@@ -544,6 +544,31 @@ table.ref-table { margin: 0; font-size: clamp(16px, 4.2vw, 20px); }
 .quiz-tile { border-left: 4px solid var(--bad); }
 /* ---------- forms at a glance (#/combos) ---------- */
 .combos-tile { border-left: 4px solid var(--star); }
+/* ---------- how the endings work (#/endings-guide) ---------- */
+.eg-link { margin-top: 14px; min-height: 44px; font-size: 17px; font-weight: 650; color: var(--accent, var(--ink)); border-left: 4px solid var(--star); }
+.eg-start { margin-top: 14px; font-size: 17px; line-height: 1.5; border-left: 4px solid var(--star); }
+.eg-table caption { caption-side: bottom; text-align: left; font-size: 15px; color: var(--muted); padding-top: 8px; }
+.eg-table th[scope="row"] { font-size: 15px; font-weight: 650; color: var(--muted); white-space: nowrap; text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+.eg-table td { font-family: var(--greek); font-size: 21px; line-height: 1.4; padding: 10px 8px; }
+/* Three columns fit a phone, so the base table stays a table (the .wl-table phone rule turns rows into cards). */
+@media (max-width: 640px) {
+  table.eg-table { display: table; }
+  .eg-table thead { position: static; width: auto; height: auto; overflow: visible; clip: auto; display: table-header-group; }
+  .eg-table tbody { display: table-row-group; }
+  .eg-table tr { display: table-row; padding: 0; }
+  .eg-table td { display: table-cell; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+}
+.eg-card { margin-top: 14px; }
+.eg-card h3 { margin: 0 0 6px; font-size: 19px; line-height: 1.35; }
+.eg-what { font-weight: 500; }
+.eg-rule { margin: 6px 0; font-size: 17px; line-height: 1.5; }
+.eg-also { margin-top: 14px; }
+.eg-line, .eg-ex { margin: 6px 0; line-height: 1.5; overflow-wrap: anywhere; }
+.eg-lab { display: block; font-size: 13px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.eg-ends { font-family: var(--greek); font-size: 20px; }
+.eg-gk { font-family: var(--greek); font-size: 1.12em; }
+.eg-ex .eg-gk { font-size: 20px; }
+.eg-note { font-size: 15px; line-height: 1.5; margin: 8px 0 0; }
 .cb-table .cb-tmv { font-size: 17.5px; font-weight: 650; line-height: 1.45; width: 30%; }
 .cb-table .cb-tmv a { display: inline-flex; align-items: center; min-height: 44px; }
 .cb-table .cb-en, .cb-table .cb-pp { font-size: 17.5px; line-height: 1.45; overflow-wrap: anywhere; }
@@ -2349,7 +2374,8 @@ function gradeEnglish(given, parses) {
       h("p", { class: "muted", style: { marginTop: 0, fontSize: "14px" } },
         "Fill in the bare personal endings for one tense and mood — all six, in a person × number grid — or a full paradigm: the article (§16) and H&Q's model nouns, adjectives and pronouns. ",
         "Verb endings are taken from H&Q's παιδεύω paradigms, active (Units 2–3) and passive (Unit 5); each verb table comes as a pair: the bare endings beside the same forms of an example verb (παιδεύω, or H&Q's model verb for each consonant stem type in §43.14, where the endings include the stem consonant: -γμαι, -ξαι, -κται …), and you fill in both. Each infinitive H&Q teaches is a one-row card of the same kind: its ending beside παιδεύω's infinitive. Accents aren't graded in endings (an ending has none on its own); iota subscripts are. In whole forms (the example verbs, the article, nouns, adjectives, pronouns) accents are graded."),
-      h("div", { class: "row ref-actions" }, h("a", { class: "btn", href: "#/reference" }, "Read all the tables (reference) →")),
+      h("div", { class: "row ref-actions" }, h("a", { class: "btn", href: "#/reference" }, "Read all the tables (reference) →"),
+        h("a", { class: "btn", href: "#/endings-guide" }, "How the endings work →")),
       body);
   }
 
@@ -3385,6 +3411,7 @@ function gradeEnglish(given, parses) {
       h("div", { class: "wl-tools", role: "group", "aria-label": "Units" },
         unitSel, modeBtn("only", `Unit ${s.unit} only`), modeBtn("through", `Units 1–${s.unit} (cumulative)`)),
       h("p", { class: "muted wl-count", "aria-live": "polite" }, `${rows.length} form${rows.length === 1 ? "" : "s"} · ${scopeTxt}`),
+      h("a", { class: "panel deck-tile eg-link", href: "#/endings-guide" }, "Overwhelmed by the endings? How they work →"),
       ppMapEl,
       rows.length ? voices.map(([v, label]) => h("section", { class: "wl-unit" },
         h("h2", {}, label, h("small", {}, `${rows.filter(r => r.voice === v).length}`)), tableEl(v, rows.filter(r => r.voice === v)),
@@ -5483,6 +5510,145 @@ function vocabCardsStart(last, max) {
     settings: query => readSettings(query), hash: (s, seed) => quizHash(s, seed), parsesOfForm, gradeForm, reset: () => { bankCache = new Map(); } };
 })();
 
+/* "How the endings work" (#/endings-guide): two base sets + four tweaks + three oddballs, for a student who has the
+   principal parts but finds the many ending sets overwhelming. Every line of endings names the Ending-tables card it
+   summarises (card: "lemma|tense|mood|voice", παιδεύω when no lemma; also: more cards it must match too), and
+   coverage.mjs (check 25) strips the stem and accents from that card's printed forms and requires the same endings,
+   in person order, with one common stem; a printed alternative the line leaves out must be named in its `alts` (and
+   shown in a note). A set is "1sg, 2sg, 3sg, 1pl, 2pl, 3pl", alternatives split by " / ", "—" = no ending. `pre` is
+   the piece in front of every ending (σ, θη). Every {gk} form must be printed in the trainer's data (an Ending-tables
+   card, the drill pool, or a ⚙ built vocabulary verb such as παύω), hyphens and a trailing "…" aside. */
+const EG_ACT = "ω, εις, ει, ομεν, ετε, ουσι(ν)", EG_MP = "ομαι, ῃ / ει, εται, ομεθα, εσθε, ονται";
+const ENDINGS_GUIDE = {
+  start: "Get the two base sets solid first. Everything else hangs off them.",
+  base: {
+    title: "Learn these two cold",
+    caption: "Present indicative (PP I). Everything else is one of these with a small change.",
+    lines: [{ label: "Active", set: EG_ACT, card: "present|indicative|active" },
+            { label: "Middle/passive", set: EG_MP, card: "present|indicative|passive" }],
+    ex: [{ gk: "παιδεύω" }, ", ", { gk: "παιδεύομαι" }],
+  },
+  tweaks: [
+    { n: 1, title: "Add σ", what: "future", pp: "PP II",
+      rule: [{ gk: "παύ-σ-ω" }, ", ", { gk: "παύ-σ-ομαι" }, ". The endings don't change."],
+      lines: [{ label: "Active", pre: "σ", set: EG_ACT, card: "future|indicative|active" },
+              { label: "Middle", pre: "σ", set: EG_MP, card: "future|indicative|middle" }],
+      ex: [{ gk: "παιδεύσω" }],
+      notes: [["The future passive is the same idea on PP VI: θησ + the middle endings (", { gk: "παιδευθήσομαι" }, ")."]] },
+    { n: 2, title: "Lengthen the vowel", what: "subjunctive", pp: null,
+      rule: ["ο → ω, ε → η (ει → ῃ)."],
+      lines: [{ label: "Active", set: "ω, ῃς, ῃ, ωμεν, ητε, ωσι(ν)", card: "present|subjunctive|active",
+                also: ["aorist|subjunctive|active", "λείπω|aorist|subjunctive|active"] },
+              { label: "Middle/passive", set: "ωμαι, ῃ, ηται, ωμεθα, ησθε, ωνται", card: "present|subjunctive|passive",
+                also: ["aorist|subjunctive|middle", "λείπω|aorist|subjunctive|middle"] }],
+      ex: [{ gk: "παιδεύωμεν" }],
+      notes: [["The aorist subjunctive takes the same endings on the aorist stem, with no augment (", { gk: "παιδεύσω" }, ", ", { gk: "λίπω" }, ")."]] },
+    { n: 3, title: "Swap to the past set", what: "imperfect (+ augment) and 2nd aorist", pp: null,
+      rule: ["Middle: -μαι → -μην, -σαι → -ου, -ται → -το, -νται → -ντο."],
+      lines: [{ label: "Active", set: "ον, ες, ε(ν), ομεν, ετε, ον", card: "imperfect|indicative|active", also: ["λείπω|aorist|indicative|active"] },
+              { label: "Middle/passive", set: "ομην, ου, ετο, ομεθα, εσθε, οντο", card: "imperfect|indicative|passive", also: ["λείπω|aorist|indicative|middle"] }],
+      sub: "First aorist: the same past set with α:",
+      lines2: [{ label: "Active", set: "α, ας, ε(ν), αμεν, ατε, αν", card: "aorist|indicative|active" },
+               { label: "Middle", set: "αμην, ω, ατο, αμεθα, ασθε, αντο", card: "aorist|indicative|middle" }],
+      ex: [{ gk: "ἐπαίδευον" }, " · 2nd aorist ", { gk: "ἔλιπον" }, " · 1st aorist ", { gk: "ἐπαίδευσα" }] },
+    { n: 4, title: "Insert οι", what: "optative", pp: null,
+      rule: ["οι + the past set."],
+      lines: [{ label: "Active", set: "οιμι, οις, οι, οιμεν, οιτε, οιεν", card: "present|optative|active", also: ["λείπω|aorist|optative|active"] },
+              { label: "Middle/passive", set: "οιμην, οιο, οιτο, οιμεθα, οισθε, οιντο", card: "present|optative|passive", also: ["λείπω|aorist|optative|middle"] }],
+      sub: ["The first aorist uses αι: ", { gk: "παύσαιμι" }, "."],
+      lines2: [{ label: "Active", set: "αιμι, αις, αι, αιμεν, αιτε, αιεν", card: "aorist|optative|active", alts: "ειας, ειε(ν), ειαν" },
+               { label: "Middle", set: "αιμην, αιο, αιτο, αιμεθα, αισθε, αιντο", card: "aorist|optative|middle" }],
+      ex: [{ gk: "παιδεύοιμι" }],
+      notes: [["The active 1st sg. (-οιμι) and 3rd pl. (-οιεν) are the two that don't follow the past set."],
+              ["H&Q also print -ειας, -ειε(ν), -ειαν for the 1st aorist active 2nd sg., 3rd sg. and 3rd pl. (", { gk: "παιδεύσειας" }, ", ",
+                { gk: "παιδεύσειε(ν)" }, ", ", { gk: "παιδεύσειαν" }, "). Both sets are right."]] },
+  ],
+  oddballs: [
+    { title: "Perfect middle/passive", pp: "PP V", rule: ["The middle/passive endings with no vowel in front."],
+      lines: [{ label: "Middle/passive", set: "μαι, σαι, ται, μεθα, σθε, νται", card: "perfect|indicative|passive" }],
+      ex: [{ gk: "πεπαίδευμαι" }],
+      notes: [["That's a vowel stem like παιδεύω's. A consonant stem changes its last consonant before the ending (",
+                { gk: "γέγραμμαι" }, ", ", { gk: "γέγραψαι" }, ", ", { gk: "γέγραπται" }, "): see the Ending tables."]],
+      also: { text: ["Pluperfect middle/passive: augment + the same stem + the past middle set, still with no vowel (", { gk: "ἐπεπαιδεύμην" }, "):"],
+        lines: [{ label: "Middle/passive", set: "μην, σο, το, μεθα, σθε, ντο", card: "pluperfect|indicative|passive" }] } },
+    { title: "Aorist passive", pp: "PP VI", rule: ["θη + short active endings."],
+      lines: [{ label: "Endings", pre: "θη", set: "ν, ς, —, μεν, τε, σαν", card: "aorist|indicative|passive" }],
+      ex: [{ gk: "ἐπαύθην" }, ", ", { gk: "ἐπαύθης" }, ", ", { gk: "ἐπαύθη…" }],
+      notes: [["Its subjunctive and optative go their own way (", { gk: "παιδευθῶ" }, ", ", { gk: "παιδευθείην" }, "): see the Ending tables."]] },
+    { title: "Perfect active", pp: "PP IV", rule: ["Like the first aorist, but -ᾱσι(ν) in the 3rd pl."],
+      lines: [{ label: "Active", set: "α, ας, ε(ν), αμεν, ατε, ᾱσι(ν)", card: "perfect|indicative|active" }],
+      ex: [{ gk: "πεπαίδευκα" }, ", ", { gk: "πεπαιδεύκᾱσι(ν)" }],
+      also: { text: ["Pluperfect active: augment + the same stem (", { gk: "ἐπεπαιδεύκη" }, "):"],
+        lines: [{ label: "Active", set: "η, ης, ει(ν), εμεν, ετε, εσαν", card: "pluperfect|indicative|active" }] } },
+  ],
+};
+const egSet = s => s.split(", ").map(x => x.split(" / ").map(e => e === "—" ? "" : e));
+// Every line of endings in the guide, for the view and coverage.mjs (check 25).
+function endingsGuideLines() {
+  const G = ENDINGS_GUIDE, out = [];
+  const add = (where, ls) => (ls || []).forEach(l => out.push({ where, ...l, endings: egSet(l.set) }));
+  add("base", G.base.lines);
+  for (const t of G.tweaks) { add(`tweak ${t.n}`, t.lines); add(`tweak ${t.n}`, t.lines2); }
+  for (const o of G.oddballs) { add(o.title, o.lines); add(o.title, o.also?.lines); }
+  return out;
+}
+// Every Greek form the guide prints ({gk}), for coverage.mjs.
+function endingsGuideForms() {
+  const out = [];
+  const walk = x => { if (Array.isArray(x)) x.forEach(walk); else if (x && typeof x === "object") { if (x.gk) out.push(x.gk); else Object.values(x).forEach(walk); } };
+  walk(ENDINGS_GUIDE);
+  return out;
+}
+window.trainerEndingsGuide = { guide: ENDINGS_GUIDE, lines: endingsGuideLines, forms: endingsGuideForms, set: egSet };
+
+function endingsGuideView() {
+  document.title = "How the endings work · H&Q Greek";
+  const G = ENDINGS_GUIDE;
+  const rich = parts => (Array.isArray(parts) ? parts : [parts]).map(p => typeof p === "string" ? p : h("span", { lang: "grc", class: "eg-gk" }, p.gk));
+  const endList = l => h("span", { class: "eg-ends", lang: "grc" }, l.pre ? [h("b", {}, l.pre), " + "] : null,
+    egSet(l.set).map((alts, i) => [i ? ", " : "", alts.map((e, j) => [j ? " / " : "", e ? `-${e}` : "—"])]));
+  const lineEls = ls => (ls || []).map(l => h("p", { class: "eg-line" }, h("span", { class: "eg-lab" }, l.label), endList(l)));
+  const exEl = ex => ex ? h("p", { class: "eg-ex" }, h("span", { class: "eg-lab" }, "e.g."), rich(ex)) : null;
+  const notesEl = ns => (ns || []).map(n => h("p", { class: "muted eg-note" }, rich(n)));
+  const P = ["1st sg.", "2nd sg.", "3rd sg.", "1st pl.", "2nd pl.", "3rd pl."];
+  const [act, mp] = G.base.lines.map(l => egSet(l.set));
+  const fmt = alts => alts.map(e => `-${e}`).join(" / ");
+  app().replaceChildren(
+    h("div", { class: "row wl-nav" }, h("a", { href: "#/", class: "muted" }, "← Home"), h("span", { class: "spacer" }),
+      h("a", { class: "btn small", href: "#/combos" }, "Forms at a glance"),
+      h("a", { class: "btn small", href: "#/tables" }, "Ending tables")),
+    h("h1", { style: { marginTop: "8px" } }, "How the endings work"),
+    h("p", { class: "muted", style: { marginTop: 0, fontSize: "15px" } },
+      "Two base sets, four tweaks, three oddballs. Model verb: παύω. Every ending here is checked against H&Q's παιδεύω paradigms on the Ending tables."),
+    h("div", { class: "panel eg-start" }, h("b", {}, "Start here: "), G.start),
+    h("section", { class: "wl-unit" },
+      h("h2", {}, G.base.title),
+      h("div", { class: "pp-wrap" }, h("table", { class: "wl-table eg-table" },
+        h("caption", {}, G.base.caption),
+        h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Person"), G.base.lines.map(l => h("th", { scope: "col" }, l.label)))),
+        h("tbody", {}, P.map((p, i) => h("tr", {}, h("th", { scope: "row" }, p),
+          h("td", { lang: "grc" }, fmt(act[i])), h("td", { lang: "grc" }, fmt(mp[i]))))))),
+      exEl(G.base.ex)),
+    h("section", { class: "wl-unit" },
+      h("h2", {}, "Four tweaks"),
+      G.tweaks.map(t => h("div", { class: "panel eg-card" },
+        h("h3", {}, `${t.n}. ${t.title}: `, h("span", { class: "eg-what" }, t.what), t.pp ? [" ", h("span", { class: "pp-tag" }, t.pp)] : null),
+        h("p", { class: "eg-rule" }, rich(t.rule)),
+        lineEls(t.lines),
+        t.sub ? h("p", { class: "eg-rule" }, rich(t.sub)) : null,
+        lineEls(t.lines2),
+        exEl(t.ex), notesEl(t.notes)))),
+    h("section", { class: "wl-unit" },
+      h("h2", {}, "Three oddballs"),
+      G.oddballs.map(o => h("div", { class: "panel eg-card" },
+        h("h3", {}, o.title, " ", h("span", { class: "pp-tag" }, o.pp)),
+        h("p", { class: "eg-rule" }, rich(o.rule)),
+        lineEls(o.lines), exEl(o.ex), notesEl(o.notes),
+        o.also ? [h("p", { class: "eg-rule eg-also" }, rich(o.also.text)), lineEls(o.also.lines)] : null))),
+    h("p", { class: "muted eg-note" }, "Full paradigms, the consonant stems and the infinitives: ",
+      h("a", { href: "#/tables" }, "Ending tables"), " · ", h("a", { href: "#/combos" }, "Forms at a glance"), "."));
+}
+
 // ---- home + router: the artifact bundles the verb drill and the vocabulary quiz.
 function homeView() {
   document.title = "H&Q Greek";
@@ -5508,6 +5674,9 @@ function homeView() {
     h("a", { class: "panel deck-tile combos-tile", href: "#/combos", style: { marginTop: "12px" } },
       h("h3", {}, "Forms at a glance"),
       h("div", { class: "muted" }, "Every tense, mood and voice in your units on one table: παιδεύω's 1st singular in English and the principal part (± augment) it's built on")),
+    h("a", { class: "panel deck-tile combos-tile eg-tile", href: "#/endings-guide", style: { marginTop: "12px" } },
+      h("h3", {}, "How the endings work"),
+      h("div", { class: "muted" }, "Overwhelmed by the endings? Two base sets, four small tweaks and three oddballs cover every tense, mood and voice")),
     h("a", { class: "panel deck-tile noun-tile", href: "#/ndrill", style: { marginTop: "12px" } },
       h("h3", {}, "Noun drill"),
       h("div", { class: "muted" }, "Decline every noun — case and number, by unit (built by rule)")),
@@ -5534,6 +5703,7 @@ function route() {
   if (/^quiz(\?|$)/.test(view)) return quizView(location.hash.split("?")[1] || "");
   if (/^vocab-cards(\?|$)/.test(view)) return vocabCardsView(location.hash.split("?")[1] || "");
   if (/^combos(\?|$)/.test(view)) return window.combosView(location.hash.split("?")[1] || "");
+  if (view === "endings-guide") return endingsGuideView();
   if (view === "drill") return drillView(id, mode);
   if (view === "tables") return tableDrillView(id, mode);
   if (view === "reference") return referenceView(id);
