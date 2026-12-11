@@ -115,6 +115,12 @@
 //      Builds list isn't exactly the set of combo rows that cite its principal part (PP I–VI) in that scope, a part the
 //      combo rows cite has no row (or one they don't cite has one), a row has no Builds text or a tense in its keys that
 //      its text doesn't name, its Example isn't παιδεύω's own part, or a pluperfect isn't shown with its augmented 1st sg.
+//  23. an ending whose accent is fixed on the ending is shown without H&Q's accent, on the Ending tables (Units 1–20,
+//      both scopes) or the Forms at a glance Endings column: παιδεύω's aorist subjunctive passive (-ῶ, -ῇς, -ῇ, -ῶμεν,
+//      -ῆτε, -ῶσι(ν), §43.7, p. 117), aorist optative passive (-εῖμεν, -εῖτε, -εῖεν beside the bare -ειην …, p. 117),
+//      aorist infinitive passive (-ῆναι, p. 118), perfect infinitive active (-έναι, p. 63), λείπω's 2nd aorist
+//      infinitives (-εῖν, -έσθαι, p. 171); a recessive paradigm (e.g. the aorist subjunctive active) shows an accent;
+//      or a fixed-accent card doesn't accept its endings typed without accents.
 // Units above supportedThrough are reported (and listed on the unit screens), not failed.
 import fs from "node:fs";
 import { loadTrainer, TRAINER } from "./load-trainer.mjs";
@@ -858,6 +864,49 @@ function combosAudit(trainer) {
   return { bad, rows };
 }
 
+// Check 23: fixed accents on endings are shown where H&Q prints them; recessive endings stay bare.
+const FIXED_ENDINGS = {
+  "παιδεύω|aorist|subjunctive|passive": [["ῶ"], ["ῇς"], ["ῇ"], ["ῶμεν"], ["ῆτε"], ["ῶσι(ν)", "ῶσιν", "ῶσι"]],
+  "παιδεύω|aorist|optative|passive": [["ειην"], ["ειης"], ["ειη"], ["εῖμεν", "ειημεν"], ["εῖτε", "ειητε"], ["εῖεν", "ειησαν"]],
+  "παιδεύω|aorist|infinitive|passive": [["ῆναι"]],
+  "παιδεύω|perfect|infinitive|active": [["έναι"]],
+  "λείπω|aorist|infinitive|active": [["εῖν"]],
+  "λείπω|aorist|infinitive|middle": [["έσθαι"]],
+};
+const BARE_ENDINGS = ["παιδεύω|aorist|subjunctive|active", "παιδεύω|present|subjunctive|passive", "παιδεύω|aorist|indicative|passive",
+  "παιδεύω|present|infinitive|active", "παιδεύω|aorist|infinitive|active", "λείπω|aorist|subjunctive|active"];
+function fixedAccentAudit(trainer) {
+  const bad = [], seen = new Set(), ACC = /[\u0300\u0301\u0342]/;
+  const hasAcc = e => ACC.test(nfc(e).normalize("NFD"));
+  const strip = e => nfc(e).normalize("NFD").replace(/[\u0300\u0301\u0342]/g, "").normalize("NFC");
+  for (let u = 1; u <= 20; u++) for (const mode of ["only", "through"]) {
+    const where = mode === "only" ? `Unit ${u} only` : `Units 1–${u}`;
+    for (const t of trainer.tables({ unit: u, mode })) {
+      const k = `${nfc(t.lemma || "")}|${t.tense}|${t.mood}|${t.voice || "active"}`;
+      const shown = (t.cells || []).flatMap(row => row.flatMap(c => (c || []).map(nfc)));
+      if (FIXED_ENDINGS[k]) {
+        seen.add(k);
+        const want = FIXED_ENDINGS[k], cells = t.mood === "infinitive" ? [t.cells[0][0]] : [0, 1].flatMap(c => t.cells.map(r => r[c]));
+        cells.forEach((c, i) => {
+          const got = (c || []).map(nfc);
+          if (!got.length || got.some(e => !want[i].map(nfc).includes(e))) bad.push(`Ending tables, ${where}: “${t.label}” shows ${got.join(" / ") || "—"}, H&Q prints ${want[i][0]}`);
+          for (const e of got) if (hasAcc(e) && !t.accepts(strip(e), got)) bad.push(`Ending tables, ${where}: “${t.label}” doesn't accept ${strip(e)} typed without accents`);
+        });
+      } else if (BARE_ENDINGS.includes(k)) {
+        for (const e of shown) if (hasAcc(e)) bad.push(`Ending tables, ${where}: “${t.label}” shows ${e} accented, but its accent is recessive`);
+      }
+    }
+    for (const r of trainer.combos(u, mode)) {
+      const k = `${nfc(r.lemma)}|${r.tense}|${r.mood}|${r.sameAs || r.voice}`;
+      if (!FIXED_ENDINGS[k] || r.sameAs) continue;
+      const want = FIXED_ENDINGS[k].map(xs => nfc(xs[0]));
+      for (const w of want) if (!nfc(r.endingsText).includes(w)) bad.push(`Forms at a glance, ${where}, ${r.label}: Endings “${r.endingsText}” lack H&Q's ${w}`);
+    }
+  }
+  for (const k of Object.keys(FIXED_ENDINGS)) if (!seen.has(k)) bad.push(`Fixed accents: no Ending-tables card for ${k.replace(/\|/g, " ")} in any unit`);
+  return { bad, cards: seen.size };
+}
+
 function ppMapAudit(trainer) {
   const bad = [];
   let rows = 0;
@@ -1136,6 +1185,7 @@ const infCards = infinitiveCardsAudit(trainer);
 const unitVerbs = unitVerbAudit(trainer);
 const quiz = quizAudit(trainer);
 const combos = combosAudit(trainer);
+const fixedAcc = fixedAccentAudit(trainer);
 const ppMap = ppMapAudit(trainer);
 const quizFocus = quizFocusAudit(trainer);
 const vocabCards = vocabCardsAudit(trainer);
@@ -1185,6 +1235,7 @@ for (const b of infCards.bad) failures.push(b);
 for (const b of unitVerbs.bad) failures.push(b);
 for (const b of quiz.bad) failures.push(b);
 for (const b of combos.bad) failures.push(b);
+for (const b of fixedAcc.bad) failures.push(b);
 for (const b of ppMap.bad) failures.push(b);
 for (const b of quizFocus.bad) failures.push(b);
 for (const b of vocabCards.bad) failures.push(b);
@@ -1213,6 +1264,7 @@ console.log(`greek-trainer: Reference jump form: ${jumpForm.combos} Verb · Tens
 console.log(`greek-trainer: Ending tables: ${endingsOnly.tables} verb tables, ${endingsOnly.cells} cells checked as endings only, ${endingsOnly.pairs} paired with an example verb (Units 1–20, both scopes).`);
 console.log(`greek-trainer: Ending tables: no repeated title or key in ${unique.scopes} unit scopes; stem types titled and in book order.`);
 console.log(`greek-trainer: Ending tables: ${infCards.cards} Reference infinitives matched by an infinitive card (Units 1–20, both scopes).`);
+console.log(`greek-trainer: Ending tables: ${fixedAcc.cards} fixed-accent paradigms show H&Q's accent on the ending (Units 1–20, both scopes, + Forms at a glance).`);
 console.log(`greek-trainer: Ending tables: ${unitVerbs.tables} unit-verb (⚙ built) tables match their Reference copies (Units 1–20, both scopes).`);
 console.log(`greek-trainer: Quiz test bank: ${quiz.items} items checked over Units 1–20 (${quiz.verbForms} Reference verb forms found in it, ${quiz.ambiguous} with several parses, ${quiz.links} Reference links); the declension rule reproduces ${quiz.paradigms.length} printed paradigms.`);
 console.log(`greek-trainer: Forms at a glance: ${combos.rows} rows checked against the Ending tables and the Reference page (Units 1–20, both scopes).`);
