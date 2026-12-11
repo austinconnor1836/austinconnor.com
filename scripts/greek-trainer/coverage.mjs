@@ -107,6 +107,8 @@
 //      pluperfect passive; an infinitive row shows its card's single ending, a finite row all six persons). A middle that
 //      H&Q p. 164 says is the passive's forms (παιδεύω's drill items with sameAs "passive") is a row with no table of its
 //      own: its Endings are the passive card's (through the unit) and its link the passive table.
+//      A middle row's English has both senses on two lines: "for oneself" and the causative "cause to be …" (§57); and
+//      the drill's typed-English grader takes either sense for a middle (and the causative never for a passive).
 //  21. the Quiz page's focus (mode) selector, every unit 1–20, both scopes: a focus's pool isn't exactly the bank's items of
 //      its parts of speech (Verbs = verb; Nouns = noun + the article; Adjectives = adj), All isn't the whole bank and the
 //      union of the three plus the All-only pronouns, Translate under Nouns/Adjectives empties a quiz the focus has items
@@ -829,6 +831,9 @@ function combosAudit(trainer) {
     for (const r of got) {
       const id = `${where}, ${r.label}`;
       if (!String(r.english || "").trim()) bad.push(`${id}: no English`);
+      // A middle's English gives both senses: H&Q's "for oneself" and the causative "cause to be …" (§57), on two lines.
+      if (r.voice === "middle" && !(/\bfor (myself|oneself)\b/.test(r.english) && /\bcaus(e|ed|ing) to be\b/.test(r.english) && r.enLines?.length === 2))
+        bad.push(`${id}: middle English “${r.english}” lacks the “for oneself” or the causative “cause to be …” sense`);
       if (!String(r.ppText || "").trim()) { bad.push(`${id}: no principal part`); continue; }
       const n = ppNum(r.tense, r.voice);
       if (!r.ppText.startsWith(`PP ${ROMAN[n - 1]} `)) bad.push(`${id}: cites “${r.ppText}”, but H&Q §19 builds it on PP ${ROMAN[n - 1]}`);
@@ -1238,6 +1243,27 @@ for (const b of combos.bad) failures.push(b);
 for (const b of fixedAcc.bad) failures.push(b);
 for (const b of ppMap.bad) failures.push(b);
 for (const b of quizFocus.bad) failures.push(b);
+// The drill grades a middle's typed English against both senses; a passive never takes the causative.
+{
+  const g = trainer.gradeEnglish, P = nfc("παιδεύω");
+  const item = (tense, mood, voice, person = 1, number = "singular") => trainer.pool.book.find(it => it.src === "book" && nfc(it.lemma) === P
+    && it.tense === tense && it.mood === mood && (it.voice || "active") === voice && (mood === "infinitive" || (it.person === person && it.number === number)));
+  const cases = [
+    [["future", "indicative", "middle"], ["I shall educate for myself", "I will cause to be educated", "I'll cause someone to be educated"], ["I caused to be educated"]],
+    [["aorist", "indicative", "middle"], ["I educated for myself", "I caused to be educated", "I caused (someone) to be educated"], ["I cause to be educated"]],
+    [["aorist", "indicative", "middle", 2, "plural"], ["y'all caused to be educated", "you (pl.) educated for yourselves"], []],
+    [["present", "indicative", "middle"], ["I am educating for myself", "I am causing to be educated"], []],
+    [["perfect", "indicative", "middle", 3], ["she has caused to be educated"], []],
+    [["aorist", "infinitive", "middle"], ["to educate for oneself", "to cause to be educated"], []],
+    [["present", "indicative", "passive"], ["I am being educated"], ["I am causing to be educated"]],
+  ];
+  for (const [[tense, mood, voice, person, number], yes, no] of cases) {
+    const it = item(tense, mood, voice, person, number);
+    if (!it?.english) { failures.push(`middle English grading: no drill item with English for ${tense} ${mood} ${voice}`); continue; }
+    for (const a of yes) if (!g(a, [it]).ok) failures.push(`middle English grading: “${a}” is refused for ${tense} ${mood} ${voice}`);
+    for (const a of no) if (g(a, [it]).ok) failures.push(`middle English grading: “${a}” is accepted for ${tense} ${mood} ${voice}`);
+  }
+}
 for (const b of vocabCards.bad) failures.push(b);
 const live = loadTrainerCoverage(trainer.html);
 if (!WRITE && JSON.stringify(live) !== JSON.stringify(block))

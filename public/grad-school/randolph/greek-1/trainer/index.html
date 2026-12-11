@@ -551,6 +551,9 @@ table.ref-table { margin: 0; font-size: clamp(16px, 4.2vw, 20px); }
 .cb-table tr.cb-mood td { border-top: 2px solid var(--line); }
 .cb-stem { font-family: var(--greek); font-size: 20px; }
 .cb-fn { color: var(--muted); }
+.cb-table .cb-en-line { display: block; }
+.cb-table .cb-cause { margin-top: 2px; font-size: 15px; color: var(--muted); }
+.cb-table .cb-cause-tag { font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; }
 .cb-table .cb-same { display: block; font-size: 13px; font-weight: 400; color: var(--muted); line-height: 1.35; }
 .cb-table th .cb-gk { text-transform: none; letter-spacing: 0; }
 .cb-note { font-size: 14px; margin-top: 14px; }
@@ -1169,6 +1172,7 @@ function drillRun(scope) {
       h("div", { class: "ans" }, p.forms.join(" / ")),
       h("div", {}, h("b", {}, describe(p)), " of ", h("span", { class: "greek" }, p.lemma)),
       p.english ? h("div", {}, "“" + p.english + "”",
+          voiceOf(p) === "middle" && window.trainerMiddleCause?.(p) ? h("span", { class: "muted" }, " · or, causative: “" + window.trainerMiddleCause(p) + "”") : null,
           isClause(p) ? h("span", { class: "muted", style: { fontSize: "13px" } }, " · as in a purpose clause (§36: subjunctive “may”, optative “might”). H&Q gives no paradigm translation.") : null)
         : null,
       h("div", { class: "muted", style: { fontSize: "13px" } }, source(p)))),
@@ -1360,6 +1364,8 @@ function enNorm(s) {
   t = t.replace(/\s+/g, " ").replace(/\by'all\b|\byou all\b|\byou guys\b|\byouse\b|\byou-all\b/g, "you_pl").replace(/\byou_pl you_pl_mark\b/g, "you_pl");
   t = t.replace(/\byou you_pl_mark\b|\byou pl\b|\byou plural\b/g, "you_pl").replace(/\byou you_sg_mark\b|\byou sg\b|\byou singular\b/g, "you_sg");
   t = t.replace(/you_(sg|pl)_mark/g, "").replace(/\bhe\/she\/it\b|\bhe or she\b|\bshe\b|\bit\b|\bhe\b/g, "3s");
+  // The causative middle (§57): "caused (someone) to be educated" = "caused to be educated".
+  t = t.replace(/\b(cause|caused|causing) (someone|somebody|something|3s|them|others) to be\b/g, "$1 to be");
   t = t.replace(/\bshall\b/g, "will").replace(/\bthou\b/g, "you_sg");
   t = t.replace(/[^a-z0-9_ ]+/g, " ").replace(/\s+/g, " ").trim();
   t = t.replace(/^(in order that|so that|that|in order for) /, "");
@@ -1379,7 +1385,9 @@ function gradeEnglish(given, parses) {
   const g = enNorm(given);
   if (!g) return { ok: false };
   for (const p of parses) {
-    const alts = [p.english, p.also].filter(Boolean).flatMap(s => s.split(/\s+\/\s+/)).flatMap(enOptional);
+    // A middle also takes its causative sense, "cause to be …" (§57), beside H&Q's printed "for oneself".
+    const cause = p.english && voiceOf(p) === "middle" ? window.trainerMiddleCause?.(p) : null;
+    const alts = [p.english, p.also, cause].filter(Boolean).flatMap(s => s.split(/\s+\/\s+/)).flatMap(enOptional);
     for (const a of alts) {
       // H&Q marks "(pl.)" only on the first rendering; the parse says which you it is.
       const e = p.person === 2 ? enNorm(a).replace(/^you_any\b/, p.number === "plural" ? "you_pl" : "you_sg") : enNorm(a);
@@ -1731,6 +1739,8 @@ function gradeEnglish(given, parses) {
     "φυλάττω": ["guard", "guards", "guarding", "guarded", "guarded"],
     "κελεύω": ["order", "orders", "ordering", "ordered", "ordered"],
   }).map(([k, [base, s, ing, past, pp]]) => [nfc(k), { base, s, ing, past, pp }]));
+  const MID = (self, cause) => (v, i) => [self(v, i), cause(v, i)];
+  const enSenses = x => x == null ? [] : Array.isArray(x) ? x : [x];
   // One English rendering per tense|mood|voice, by slot (0–5 = 1st–3rd sg., 1st–3rd pl.). Aspect shows.
   const EN_FINITE = {
     "present|indicative|active": (v, i) => `${i === 2 ? v.s : v.base} / ${EN_BE[i]} ${v.ing}`,
@@ -1753,25 +1763,38 @@ function gradeEnglish(given, parses) {
     "aorist|subjunctive|passive": v => `may be ${v.pp}`,
     "present|optative|passive": v => `might be (being) ${v.pp}`,
     "aorist|optative|passive": v => `might be ${v.pp}`,
-    "future|indicative|middle": (v, i) => `will ${v.base} for ${EN_SELF[i]}`,
-    "aorist|indicative|middle": (v, i) => `${v.past} for ${EN_SELF[i]}`,
-    "aorist|subjunctive|middle": (v, i) => `may ${v.base} for ${EN_SELF[i]}`,
-    "aorist|optative|middle": (v, i) => `might ${v.base} for ${EN_SELF[i]}`,
-    // H&Q p. 164: these middles are the passive's forms (middle/passive); the English is the middle's "for oneself".
-    "present|indicative|middle": (v, i) => `${EN_BE[i]} ${v.ing} for ${EN_SELF[i]}`,
-    "imperfect|indicative|middle": (v, i) => `${EN_WAS[i]} ${v.ing} for ${EN_SELF[i]}`,
-    "perfect|indicative|middle": (v, i) => `${EN_HAVE[i]} ${v.pp} for ${EN_SELF[i]}`,
-    "pluperfect|indicative|middle": (v, i) => `had ${v.pp} for ${EN_SELF[i]}`,
-    "present|subjunctive|middle": (v, i) => `may be ${v.ing} for ${EN_SELF[i]}`,
-    "present|optative|middle": (v, i) => `might be ${v.ing} for ${EN_SELF[i]}`,
+    // Every middle has two senses: H&Q's "for oneself" and the causative "cause to be …" (§57: "have (someone) do it,
+    // cause it to be done", in the drill sheets' wording). MID returns [for oneself, causative]; enSenses reads either shape.
+    "future|indicative|middle": MID((v, i) => `will ${v.base} for ${EN_SELF[i]}`, v => `will cause to be ${v.pp}`),
+    "aorist|indicative|middle": MID((v, i) => `${v.past} for ${EN_SELF[i]}`, v => `caused to be ${v.pp}`),
+    "aorist|subjunctive|middle": MID((v, i) => `may ${v.base} for ${EN_SELF[i]}`, v => `may cause to be ${v.pp}`),
+    "aorist|optative|middle": MID((v, i) => `might ${v.base} for ${EN_SELF[i]}`, v => `might cause to be ${v.pp}`),
+    // H&Q p. 164: these middles are the passive's forms (middle/passive); the English is the middle's two senses.
+    "present|indicative|middle": MID((v, i) => `${EN_BE[i]} ${v.ing} for ${EN_SELF[i]}`, (v, i) => `${EN_BE[i]} causing to be ${v.pp}`),
+    "imperfect|indicative|middle": MID((v, i) => `${EN_WAS[i]} ${v.ing} for ${EN_SELF[i]}`, (v, i) => `${EN_WAS[i]} causing to be ${v.pp}`),
+    "perfect|indicative|middle": MID((v, i) => `${EN_HAVE[i]} ${v.pp} for ${EN_SELF[i]}`, (v, i) => `${EN_HAVE[i]} caused to be ${v.pp}`),
+    "pluperfect|indicative|middle": MID((v, i) => `had ${v.pp} for ${EN_SELF[i]}`, v => `had caused to be ${v.pp}`),
+    "present|subjunctive|middle": MID((v, i) => `may be ${v.ing} for ${EN_SELF[i]}`, v => `may be causing to be ${v.pp}`),
+    "present|optative|middle": MID((v, i) => `might be ${v.ing} for ${EN_SELF[i]}`, v => `might be causing to be ${v.pp}`),
   };
   const EN_INF = {
     "present|active": v => `to be ${v.ing} / to ${v.base}`, "aorist|active": v => `to ${v.base} (simple)`,
     "perfect|active": v => `to have ${v.pp}`, "future|active": v => `to be going to ${v.base}`,
     "present|passive": v => `to be (being) ${v.pp}`, "aorist|passive": v => `to be ${v.pp} (simple)`,
     "perfect|passive": v => `to have been ${v.pp}`, "future|passive": v => `to be going to be ${v.pp}`,
-    "aorist|middle": v => `to ${v.base} for oneself (simple)`,
-    "present|middle": v => `to be ${v.ing} for oneself`, "perfect|middle": v => `to have ${v.pp} for oneself`,
+    "aorist|middle": MID(v => `to ${v.base} for oneself (simple)`, v => `to cause to be ${v.pp} (simple)`),
+    "present|middle": MID(v => `to be ${v.ing} for oneself`, v => `to be causing to be ${v.pp}`),
+    "perfect|middle": MID(v => `to have ${v.pp} for oneself`, v => `to have caused to be ${v.pp}`),
+  };
+  const MIDDLE_EN_NOTE = "Middle English: H&Q's \u201cfor oneself\u201d sense and the causative \u201ccause to be \u2026\u201d (H&Q \u00a757); verbs with a special middle meaning (\u00a758, e.g. \u03c0\u03b1\u03cd\u03bf\u03bc\u03b1\u03b9 \u201cstop, cease\u201d) use that instead.";
+  // The drill grades a middle's typed English against both senses: H&Q's printed "for oneself" and this causative.
+  window.trainerMiddleCause = it => {
+    const v = EN_VERB.get(nfc(it.lemma || ""));
+    if (!v || (it.voice || "active") !== "middle") return null;
+    if (it.mood === "infinitive") return enSenses(EN_INF[`${it.tense}|middle`]?.(v))[1]?.replace(/ \(simple\)$/, "") || null;
+    const i = (it.number === "plural" ? 3 : 0) + (it.person || 1) - 1;
+    const c = enSenses(EN_FINITE[`${it.tense}|${it.mood}|middle`]?.(v, i))[1];
+    return c ? `${EN_SUBJ[i]} ${c}` : null;
   };
   const EN_MOOD_NOTE = "(that) …: conventional purpose-clause rendering; the clause decides.";
   // Declined tables, by label. { sg, pl }: a noun phrase ("the" is added unless bare); { cases }: the
@@ -1860,14 +1883,14 @@ function gradeEnglish(given, parses) {
     const as = (tense, mood, voice) => (t.enAs?.[`${tense}|${mood}|${voice}`] || `${tense}|${mood}|${voice}`).split("|");
     if (t.section === "inf") {
       const v = EN_VERB.get(nfc(t.lemma || ""));
-      const words = v && t.rows.filter((_, i) => !t.dash?.[i]).map(r => { const [tn, , vc] = as(r.toLowerCase(), "infinitive", t.voice || "active"); return EN_INF[`${tn}|${vc}`]?.(v); });
+      const words = v && t.rows.filter((_, i) => !t.dash?.[i]).map(r => { const [tn, , vc] = as(r.toLowerCase(), "infinitive", t.voice || "active"); return enSenses(EN_INF[`${tn}|${vc}`]?.(v)).join(" / ") || null; });
       return words && words.every(Boolean) ? { lines: [["", words.join(" · ")]], note: null } : null;
     }
     if (t.tense) {
       const v = EN_VERB.get(nfc(t.lemma || "")), f = EN_FINITE[as(t.tense, t.mood, t.voice || "active").join("|")];
       if (!v || !f) return null;
       const that = t.mood === "subjunctive" || t.mood === "optative" ? "(that) " : "";
-      const cell = i => `${EN_SUBJ[i]} ${f(v, i)}`;
+      const cell = i => enSenses(f(v, i)).map(x => `${EN_SUBJ[i]} ${x}`).join(" / ");
       return { lines: [["Sg.", that + [0, 1, 2].map(cell).join(" · ")], ["Pl.", that + [3, 4, 5].map(cell).join(" · ")]],
         note: that ? EN_MOOD_NOTE : null };
     }
@@ -3078,11 +3101,13 @@ function gradeEnglish(given, parses) {
   function comboEnglish(lemma, tense, mood, voice) {
     const v = EN_VERB.get(nfc(lemma));
     if (!v) return null;
-    if (mood === "infinitive") return EN_INF[`${tense}|${voice}`]?.(v) || null;
+    // A middle's two senses: lines[0] "for oneself", lines[1] the causative (§57); text holds both, " / "-joined.
+    const out = (lines, that = false) => lines.length ? { text: lines.join(" / "), lines, that } : null;
+    if (mood === "infinitive") return out(enSenses(EN_INF[`${tense}|${voice}`]?.(v)));
     const f = EN_FINITE[`${tense}|${mood}|${voice}`];
     if (!f) return null;
     const that = mood === "subjunctive" || mood === "optative";
-    return { text: `${that ? "(that) " : ""}${EN_SUBJ[0]} ${f(v, 0)}`, that };
+    return out(enSenses(f(v, 0)).map(x => `${that ? "(that) " : ""}${EN_SUBJ[0]} ${x}`), that);
   }
   // The card's endings, as the cards print them: alternates joined " / " (ει / ῃ), a missing person "—".
   // Finite: { sg: [1st, 2nd, 3rd], pl: [...] }; infinitive: { inf }. cells is the card's own grid (for coverage.mjs).
@@ -3116,9 +3141,9 @@ function gradeEnglish(given, parses) {
     return [...seen.values()].map(it => {
       const voice = it.voice || "active", lemma = nfc(it.lemma), second = it.variant === "second aorist";
       const en = comboEnglish(lemma, it.tense, it.mood, voice);
-      const enText = typeof en === "string" ? en : en?.text || "";
+      const enText = en?.text || "";
       return { key: comboKey(it, voice), tense: it.tense, mood: it.mood, voice, unit: it.tenseUnit, lemma, variant: it.variant || null,
-        label: `${cap(it.tense)} ${it.mood} ${voice}` + (second ? ` · 2nd aorist, ${lemma}` : ""), form: it.forms[0], english: enText, that: !!en?.that,
+        label: `${cap(it.tense)} ${it.mood} ${voice}` + (second ? ` · 2nd aorist, ${lemma}` : ""), form: it.forms[0], english: enText, enLines: en?.lines || [], that: !!en?.that,
         part: comboPart(lemma, it.tense, it.mood, voice), endings: comboEndings(cardsFor(it), it.tense, it.mood, it.sameAs || voice, lemma),
         sameAs: it.sameAs || null,
         href: window.trainerRefHref ? window.trainerRefHref(unit, lemma, it.tense, it.mood, it.sameAs || voice) : null };
@@ -3200,7 +3225,10 @@ function gradeEnglish(given, parses) {
     const rowEl = (r, i, rs) => h("tr", { class: i > 0 && rs[i - 1].mood !== r.mood ? "cb-mood" : null },
       h("td", { class: "cb-tmv" }, r.href ? h("a", { href: r.href }, r.label) : r.label,
         r.sameAs ? h("span", { class: "cb-same" }, `Same forms as the ${r.sameAs} (H&Q p. 164)`) : null),
-      h("td", { class: "cb-en" }, r.english, r.that ? h("sup", { class: "cb-fn" }, "*") : null),
+      h("td", { class: "cb-en" }, r.enLines.length > 1
+        ? [h("span", { class: "cb-en-line" }, r.enLines[0], r.that ? h("sup", { class: "cb-fn" }, "*") : null),
+          h("span", { class: "cb-en-line cb-cause" }, h("span", { class: "cb-cause-tag" }, "or, causative:"), " ", r.enLines[1])]
+        : [r.english, r.that ? h("sup", { class: "cb-fn" }, "*") : null]),
       h("td", { class: "cb-pp" }, r.part ? greekStem(r.part.text) : "—"),
       h("td", { class: "wl-u cb-u" }, h("span", { class: "pp-tag" }, `U${r.unit}`)),
       h("td", { class: "cb-end" }, h("span", { class: "cb-end-lbl" }, "Endings"),
@@ -3267,7 +3295,8 @@ function gradeEnglish(given, parses) {
       h("p", { class: "muted wl-count", "aria-live": "polite" }, `${rows.length} form${rows.length === 1 ? "" : "s"} · ${scopeTxt}`),
       ppMapEl,
       rows.length ? voices.map(([v, label]) => h("section", { class: "wl-unit" },
-        h("h2", {}, label, h("small", {}, `${rows.filter(r => r.voice === v).length}`)), tableEl(v, rows.filter(r => r.voice === v))))
+        h("h2", {}, label, h("small", {}, `${rows.filter(r => r.voice === v).length}`)), tableEl(v, rows.filter(r => r.voice === v)),
+        v === "middle" ? h("p", { class: "muted cb-note" }, MIDDLE_EN_NOTE) : null))
         : h("div", { class: "empty" }, s.mode === "only" ? `Unit ${s.unit} teaches no new verb forms.` : "No verb forms yet in this scope."),
       anyThat ? h("p", { class: "muted cb-note" }, "* ", EN_MOOD_NOTE) : null);
   }

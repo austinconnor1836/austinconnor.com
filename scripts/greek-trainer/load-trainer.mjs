@@ -23,13 +23,13 @@ export async function loadTrainer(file = TRAINER) {
   ctx.window = ctx;
   ctx.addEventListener = noop;
   vm.createContext(ctx);
-  vm.runInContext(m[1] + "\n;globalThis.__trainer = { loadDrillPool, setPool: p => { drillPoolCache = p; }, TRAINER_COVERAGE, VOCAB_DATA, DRILL_BUILT, GLOSSARY_DATA };",
+  vm.runInContext(m[1] + "\n;globalThis.__trainer = { loadDrillPool, setPool: p => { drillPoolCache = p; }, gradeEnglish, TRAINER_COVERAGE, VOCAB_DATA, DRILL_BUILT, GLOSSARY_DATA };",
     ctx, { filename: "trainer/index.html" });
   const t = ctx.__trainer;
   const pool = await t.loadDrillPool();
   t.setPool(pool);
   return { html, pool, tables: scope => ctx.trainerTables(scope), refTables: (unit, only) => ctx.trainerRefTables(unit, only),
-    refVerbUnits: ctx.trainerRefVerbUnits, refJump: (unit, only) => ctx.trainerRefJump(unit, only), refJumpForm: (unit, only) => ctx.trainerRefJumpForm(unit, only), formation: t => ctx.trainerFormation(t), partsRows: (unit, mode) => ctx.trainerPartsRows(unit, mode), words: (unit, mode) => ctx.trainerWordsInScope(unit, mode), vocabCards: (unit, mode, pos, seed) => ctx.trainerVocabCards(unit, mode, pos, seed), vocab: t.VOCAB_DATA, glossary: t.GLOSSARY_DATA, glossarySearch: q => ctx.trainerGlossarySearch(q), built: t.DRILL_BUILT, coverage: t.TRAINER_COVERAGE,
+    refVerbUnits: ctx.trainerRefVerbUnits, refJump: (unit, only) => ctx.trainerRefJump(unit, only), refJumpForm: (unit, only) => ctx.trainerRefJumpForm(unit, only), formation: t => ctx.trainerFormation(t), partsRows: (unit, mode) => ctx.trainerPartsRows(unit, mode), words: (unit, mode) => ctx.trainerWordsInScope(unit, mode), vocabCards: (unit, mode, pos, seed) => ctx.trainerVocabCards(unit, mode, pos, seed), vocab: t.VOCAB_DATA, glossary: t.GLOSSARY_DATA, gradeEnglish: t.gradeEnglish, glossarySearch: q => ctx.trainerGlossarySearch(q), built: t.DRILL_BUILT, coverage: t.TRAINER_COVERAGE,
     quiz: ctx.trainerQuiz, refHref: (...a) => ctx.trainerRefHref(...a), combos: (unit, mode) => ctx.trainerCombos(unit, mode),
     ppMap: (unit, mode) => ctx.trainerPPMap(unit, mode) };
 }
