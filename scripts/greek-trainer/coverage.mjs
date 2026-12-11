@@ -129,7 +129,12 @@
 //      one of its Reference middle tables (Units 1–20) doesn't show the special meaning, or shows the general "stop for
 //      myself" sense where H&Q gives only the special one; the drill grader refuses the special meaning or (so earlier
 //      answers still count) the general senses; or an Ending-tables example verb on a middle card doesn't give it.
-//  25. the "How the endings work" guide (#/endings-guide) drifts from the data: each line of endings (two base sets, four
+//  25. the "How the endings work" guide (#/endings-guide) drifts from the data (infinitive rows included: each names
+//      its infinitive card, whose form must be the row's example and end in its ending, accents and all; every
+//      infinitive card must have a cell; every comparison table's "no change" / "+ σ" / "same as 1st sg." / "x → y" note must
+//      fit its two cells, and a reconstructed original (*-εσαι) must be one H&Q print; the folded later-unit sections, which have no trainer data, must cite a unit and
+//      H&Q pages, and every ending, stem marker, contraction, form and Greek word in them must be recorded on its page in
+//      EG_HQ, each ending must end the printed form it cites, and chart endings must be on the chart page): each line of endings (two base sets, four
 //      tweaks, three oddballs) must equal its Ending-tables card's (and each `also` card's) printed forms with the stem and
 //      accents stripped: every listed ending (after its `pre`, σ / θη) ends every form of that person, the six persons
 //      share one stem, and a printed alternative the line doesn't list (the 1st aorist optative's -ειας, -ειε(ν), -ειαν)
@@ -1373,6 +1378,94 @@ const guide = (() => {
       if (stems.size > 1) bad.push(`${id}: the endings leave ${stems.size} different stems (${[...stems].join(", ")}): an ending is cut in the wrong place`);
     }
   }
+  // Infinitives: each row's card holds `ex` and it ends in `end` (accents included: they're fixed), and every infinitive
+  // card the Ending tables have (Units 1–20) is a row.
+  let infs = 0;
+  const infCardsAll = cards.filter(t => t.mood === "infinitive"), infSeen = new Set();
+  for (const r of EG.infinitives()) {
+    const id = `endings guide (infinitives, ${r.tense} ${r.voice} = ${r.card})`, t = cardOf(r.card);
+    if (!t || t.mood !== "infinitive") { bad.push(`${id}: no Ending-tables infinitive card`); continue; }
+    infs++; infSeen.add(t);
+    const full = (t.full?.[0]?.[0] || []).map(nfc);
+    if (r.ex && !full.includes(nfc(r.ex))) bad.push(`${id}: e.g. ${r.ex}, but the card prints ${full.join(" / ")}`);
+    if (r.ex && !nfc(r.ex).endsWith(nfc(r.end))) bad.push(`${id}: ${r.ex} doesn't end in -${r.end}`);
+    if (r.voice !== "active" && (t.voice || "active") === "active") bad.push(`${id}: an active card in the ${r.voice} column`);
+    if (!full.every(f => f.endsWith(nfc(r.end)))) bad.push(`${id}: -${r.end} doesn't end ${full.join(" / ")}`);
+  }
+  for (const t of infCardsAll) if (!infSeen.has(t)) bad.push(`endings guide: the infinitive card “${t.label}” has no row in the infinitives section`);
+  if (!/-σθαι/.test(G.infinitives?.hook || "") || !/-θῆναι/.test(G.infinitives.hook)) bad.push("endings guide: the infinitives memory hook is missing");
+  // Later units (participles, contract verbs, imperatives, -μι verbs): no trainer data, so every ending, marker, form and
+  // Greek word must be recorded on the H&Q page it cites in EG_HQ.
+  let later = 0;
+  const HQ = Object.fromEntries(Object.entries(EG.hq).map(([pg, xs]) => [pg, new Set(xs.map(nfc))]));
+  const on = (pg, x) => !!HQ[pg]?.has(nfc(x));
+  for (const sec of EG.later) {
+    const id = `endings guide (${sec.title})`, used = new Set();
+    if (!Number.isInteger(sec.unit) || !/p{1,2}\. \d/.test(sec.ref || "") || !sec.pages?.length) { bad.push(`${id}: needs a unit and an H&Q page reference`); continue; }
+    const use = pg => { used.add(pg); if (!sec.pages.includes(pg)) bad.push(`${id}: cites p. ${pg}, not in its pages`); if (!HQ[pg]) bad.push(`${id}: p. ${pg} isn't in EG_HQ`); };
+    const lineCheck = (l, where) => {
+      const sets = EG.set(l.set);
+      later++;
+      if (l.chart) { use(l.chart); for (const e of sets.flat()) if (e && !on(l.chart, `-${e}`)) bad.push(`${where}: -${e} isn't in H&Q's chart on p. ${l.chart}`); }
+      if (!l.forms) { if (!l.chart) bad.push(`${where}: neither a chart page nor printed forms`); return; }
+      use(l.p);
+      if (l.forms.length !== sets.length) bad.push(`${where}: ${sets.length} endings but ${l.forms.length} forms`);
+      l.forms.forEach((f, i) => {
+        if (!on(l.p, f)) bad.push(`${where}: ${f} isn't recorded on p. ${l.p}`);
+        if (sets[i] && !sets[i].some(e => bare(f).endsWith(bare((l.pre || "") + e)))) bad.push(`${where}: ${f} doesn't end in ${(l.pre || "")}-${sets[i].join(" / -")}`);
+      });
+    };
+    for (const g of sec.groups || []) for (const r of g.rows) {
+      const where = `${id}, ${r.label}`;
+      lineCheck(r, where); use(r.p);
+      if (!on(r.p, r.gen)) bad.push(`${where}: genitive ${r.gen} isn't recorded on p. ${r.p}`);
+      if (!bare(r.gen).includes(bare(r.marker))) bad.push(`${where}: stem marker -${r.marker}- isn't in ${r.gen}`);
+    }
+    for (const l of sec.lines || []) lineCheck(l, `${id}, ${l.label}`);
+    for (const v of sec.vowels || []) {
+      use(v.p); use(v.ex.p); later++;
+      for (const [a, b] of v.pairs) if (!on(v.p, `${v.v}${a}>${b}`)) bad.push(`${id}: ${v.v} + ${a} → ${b} isn't H&Q's contraction on p. ${v.p}`);
+      for (const f of v.ex.forms) if (!on(v.ex.p, f)) bad.push(`${id}: ${f} isn't recorded on p. ${v.ex.p}`);
+    }
+    // Every Greek word in the section's prose is on one of its pages.
+    for (const t of [sec.rule, ...(sec.notes || [])].flat(2).join(" ").match(/-?[\u0370-\u03ff\u1f00-\u1fff]+(?:\(\u03bd\))?-?/gu) || [])
+      if (!sec.pages.some(pg => on(pg, t))) bad.push(`${id}: “${t}” in its text isn't recorded on any of its pages (${sec.pages.join(", ")})`);
+    for (const pg of sec.pages) if (!used.has(pg) && ![sec.rule, ...(sec.notes || [])].flat(2).join(" ").match(new RegExp(`\\b${pg}\\b`))) bad.push(`${id}: p. ${pg} is listed but never cited`);
+  }
+  if (EG.later.map(s => s.id).join() !== "participles,contract,imperatives,mi") bad.push("endings guide: needs the participles, contract-verb, imperative and -μι sections, in unit order");
+  // The trainer has no participle or imperative cards yet; once it does, compare them here.
+  for (const t of cards) if (t.mood === "participle" || t.mood === "imperative") bad.push(`endings guide: the Ending tables now have “${t.label}”: compare the ${t.mood} section with it`);
+  // Comparison tables: both lines exist; "no change" / "+ σ" / "same as 1st sg." rows hold; every "x → y" in a note has
+  // x in the left cell and y in the right one; a reconstructed original (*-εσαι) is printed in H&Q (EG_HQ).
+  let cmps = 0;
+  const byId = new Map([...EG.lines(), ...EG.later.flatMap(s => s.lines || [])].map(l => [l.id, l]));
+  const hqOrig = new Set(Object.values(EG.hq).flat().filter(x => x.startsWith("*-")).map(x => bare(x.slice(2))));
+  const shown = new Set();
+  for (const c of EG.comparisons()) {
+    const A = byId.get(c.a), B = byId.get(c.b), id = `endings guide (${c.where}, ${c.caption}: ${c.a} → ${c.b})`;
+    if (!A || !B) { bad.push(`${id}: no such line`); continue; }
+    shown.add(c.a); shown.add(c.b); cmps++;
+    const ea = EG.set(A.set), eb = EG.set(B.set), n = (c.persons || [1, 2, 3, 4, 5, 6]).length;
+    if (ea.length !== n || eb.length !== n || c.changes?.length !== n) { bad.push(`${id}: ${n} persons, but ${ea.length} / ${eb.length} cells and ${c.changes?.length} notes`); continue; }
+    const full = (l, alts) => alts.map(e => bare((l.pre || "") + e));
+    for (let i = 0; i < n; i++) {
+      const ch = c.changes[i], fa = full(A, ea[i]), fb = full(B, eb[i]), o = c.orig?.[i] || {};
+      for (const x of [o.a, o.b]) if (x && !hqOrig.has(bare(x))) bad.push(`${id}, person ${i + 1}: *-${x} isn't an original H&Q print (EG_HQ)`);
+      const ca = [...fa, ...(o.a ? [bare(o.a)] : [])], cb = [...fb, ...(o.b ? [bare(o.b)] : [])];
+      const same = fa.join() === fb.join();
+      if (/^no change/.test(ch) !== same) bad.push(`${id}, person ${i + 1}: “${ch}”, but -${fa.join(" / -")} → -${fb.join(" / -")}`);
+      const plus = ch.match(/^\+ (\S+)$/);
+      if (plus && fa.map(e => bare(plus[1]) + e).join() !== fb.join()) bad.push(`${id}, person ${i + 1}: “${ch}”, but -${fa.join(" / -")} → -${fb.join(" / -")}`);
+      if (/^same as 1st sg/.test(ch) && fb.join() !== full(B, eb[0]).join()) bad.push(`${id}, person ${i + 1}: “${ch}”, but the 1st sg. is -${full(B, eb[0]).join(" / -")}`);
+      for (const [, x, y] of ch.matchAll(/(\S+) → (\S+)/g)) {
+        const cx = bare(x.replace(/^-/, "")), cy = bare(y.replace(/^-/, "").replace(/[,.;:]$/, ""));
+        if (!ca.some(e => e.includes(cx)) || !cb.some(e => e.includes(cy))) bad.push(`${id}, person ${i + 1}: “${x} → ${y}” doesn't fit -${ca.join(" / -")} → -${cb.join(" / -")}`);
+      }
+    }
+  }
+  for (const l of EG.lines()) if (l.where !== "base" && !shown.has(l.id)) bad.push(`endings guide: line ${l.id} (${l.where}) is in no comparison table`);
+  for (const s of EG.later) for (const l of s.lines || []) if (!shown.has(l.id)) bad.push(`endings guide: line ${l.id} (${s.title}) is in no comparison table`);
+  if (new Set([...byId.keys()]).size !== EG.lines().length + EG.later.flatMap(s => s.lines || []).length) bad.push("endings guide: two lines share an id");
   if (G.base?.lines?.length !== 2) bad.push("endings guide: needs its two base sets");
   if (G.tweaks?.map(t => t.n).join() !== "1,2,3,4") bad.push("endings guide: needs tweaks 1–4");
   if (G.oddballs?.length !== 3) bad.push("endings guide: needs three oddballs");
@@ -1384,7 +1477,7 @@ const guide = (() => {
   for (const v of trainer.built.verbs) for (const p of v.paradigms) for (const c of p.forms) for (const f of c) known.add(nfc(f));
   const forms = EG.forms();
   for (const f of forms) if (!known.has(nfc(f.replace(/-/g, "").replace(/…$/, "")))) bad.push(`endings guide: “${f}” isn't a form in the trainer's data`);
-  return { bad, lines, cells, forms: forms.length };
+  return { bad, lines, cells, infs, later, cmps, forms: forms.length };
 })();
 for (const b of guide.bad) failures.push(b);
 for (const b of vocabCards.bad) failures.push(b);
@@ -1424,5 +1517,5 @@ console.log(`greek-trainer: Forms at a glance PP map: ${ppMap.rows} principal-pa
   console.log(`greek-trainer: Vocabulary flashcards: every deck = the Vocabulary list's words, both faces non-empty (${vocabCards.cards} cards over every unit, both scopes). `
     + `Unit only: ${[1, 2, 3, 4, 5].map(u => `U${u} ${z[`${u}|only`]}`).join(", ")}; through: ${[1, 2, 3, 4, 5].map(u => `1–${u} ${z[`${u}|through`]}`).join(", ")}.`); }
 console.log(`greek-trainer: Special middles: ${special.table} verbs in SPECIAL_MIDDLE (H&Q §58 + vocabularies), ${special.tables} Reference middle tables of ${special.verbs} verbs show the special meaning; ${special.examples} Ending-tables example verbs.`);
-console.log(`greek-trainer: How the endings work: ${guide.lines} ending lines (${guide.cells} persons) match their Ending-tables cards; ${guide.forms} Greek forms found in the data.`);
+console.log(`greek-trainer: How the endings work: ${guide.lines} ending lines (${guide.cells} persons) match their Ending-tables cards; ${guide.infs} infinitive rows match their infinitive cards; ${guide.later} later-unit lines match H&Q's printed pages (EG_HQ); ${guide.cmps} comparison tables' notes fit their cells; ${guide.forms} Greek forms found in the data.`);
 console.log("greek-trainer coverage check passed.");
