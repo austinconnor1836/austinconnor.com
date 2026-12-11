@@ -1914,11 +1914,22 @@ function gradeEnglish(given, parses) {
   // Endings are derived from παιδεύω and from λείπω's 2nd aorist (§59: augmented stem ἐλιπ-, unaugmented λιπ-); any
   // other printed paradigm is drilled as whole forms.
   const SECOND_AORIST_STEMS = { "λείπω": ["ελιπ", "λιπ"] };
+  // Endings whose accent is fixed ON the ending (not recessive), shown with the accent where H&Q prints it; every
+  // other ending stays bare. Grading ignores accents either way (norm). true = every ending of the paradigm, a list =
+  // only those endings (deAccented):
+  //   aorist subjunctive passive, §43.7, p. 117 obs. 2: "a circumflex on the initial vowel of the ending" (-θῶ, -θῇς …);
+  //   aorist optative passive, §43.8, p. 117: H&Q's ending table accents only the short plurals (-εῖμεν, -εῖτε, -εῖεν),
+  //   the endings where the fixed accent (obs. 3, p. 118) differs from a recessive one; -ειην … -ειησαν are printed bare.
+  const FIXED_ACCENT = { "aorist|subjunctive|passive": true, "aorist|optative|passive": ["ειμεν", "ειτε", "ειεν"] };
+  // The form's last letters (accent kept) after a stem of k letters.
+  const tailOf = (form, k) => letters(nfc(form)).slice(k).join("").normalize("NFC");
   function endingOf(form, it) {
     const sa = it.tense === "aorist" && SECOND_AORIST_STEMS[nfc(it.lemma)];
     if (it.lemma !== "παιδεύω" && !sa) return null;
     const d = deAccent(form), stem = sa ? sa[it.mood === "indicative" ? 0 : 1] : stemFor(it.tense, it.mood, it.voice || "active");
-    return d.startsWith(stem) && d.length > stem.length ? d.slice(stem.length) : null;   // null = couldn't derive
+    if (!(d.startsWith(stem) && d.length > stem.length)) return null;   // null = couldn't derive
+    const bare = d.slice(stem.length), fixed = !sa && FIXED_ACCENT[`${it.tense}|${it.mood}|${it.voice || "active"}`];
+    return fixed === true || (fixed && fixed.includes(bare)) ? tailOf(form, letters(stem).length) : bare;
   }
   // For grading: drop accents + parentheses + spaces, normalize final sigma; keep subscript.
   const norm = s => deAccent(String(s)).toLowerCase().replace(/[()\s]/g, "").replace(/ς/g, "σ");
@@ -1938,12 +1949,14 @@ function gradeEnglish(given, parses) {
     "present|passive": "παιδευ", "aorist|passive": "παιδευθ", "perfect|passive": "πεπαιδευ", "aorist|middle": "παιδευσ" };
   const INF_MARK = { "aorist|active": "σ", "perfect|active": "κ", "aorist|passive": "θ", "aorist|middle": "σ" };
   const INF_ORDER = ["present", "future", "aorist", "perfect"];
+  // παιδεύω's infinitive endings H&Q prints with their fixed accent: -ῆναι (§43.9, p. 118), -έναι (§30, p. 63).
+  const INF_FIXED = new Set(["aorist|passive", "perfect|active"]);
   // One Ending-tables card per infinitive H&Q prints for παιδεύω (§26, §30, §43), in its own unit (tenseUnit):
   // a single-row pair, the bare ending beside παιδεύω's form. The Reference page's infinitive tables are built
   // from these same book items; coverage.mjs check 17 holds the two together.
   // λείπω's 2nd aorist infinitives (§59.4, p. 171: λιπεῖν, λιπέσθαι) get cards too, split on the unaugmented stem λιπ-
   // (SECOND_AORIST_STEMS). H&Q prints those two endings accented ("the endings -εῖν and -έσθαι. Note the persistent
-  // accent"), so their cards keep the form's accent on the ending; παιδεύω's endings stay bare, as before.
+  // accent"), so their cards keep the form's accent on the ending, as do παιδεύω's -ῆναι and -έναι (INF_FIXED); its other endings stay bare.
   function infinitiveCards(scope, settings) {
     if (!settings.cats.includes("inf")) return [];
     const out = [];
@@ -1956,7 +1969,7 @@ function gradeEnglish(given, parses) {
       const voice = it.voice || "active", k = `${it.tense}|${voice}`, second = it.variant === "second aorist";
       const stem = second ? SECOND_AORIST_STEMS[nfc(it.lemma)]?.[1] : INF_STEM[k];
       const forms = it.forms.map(nfc);
-      const tail = f => second ? nfc(letters(f).slice(letters(stem).length).join("")) : deAccent(f).slice(stem.length);
+      const tail = f => second || INF_FIXED.has(k) ? tailOf(f, letters(stem).length) : deAccent(f).slice(stem.length);
       const ends = stem ? [...new Set(forms.filter(f => { const d = deAccent(f); return d.startsWith(stem) && d.length > stem.length; }).map(tail))] : [];
       if (!ends.length) continue;   // no clean split: never shown as a whole form
       const alt = !second && INF_MARK[k] ? ends.map(e => INF_MARK[k] + e) : [];
