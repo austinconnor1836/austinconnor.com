@@ -1166,13 +1166,18 @@ function drillRun(scope) {
     : it.src === "built"
     ? `⚙ Built by rule: Unit ${it.vocabUnit} vocab principal parts + ${it.section} endings. Not printed in H&Q, so check it before you rely on it.`
     : `your card “${it.cardTitle}” in ${it.deckName}`;
+  // A middle's other shown senses beside H&Q's printed English (§57 causative, or a §58 special meaning).
+  const middleOr = p => {
+    const own = enNorm(p.english), more = (window.trainerMiddleAlts?.(p, false) || []).filter(x => enNorm(x) !== own);
+    return more.length ? h("span", { class: "muted" }, " · or: " + more.map(x => "“" + x + "”").join(" · ")) : null;
+  };
   function answerBlock(form, it) {
     const parses = parsesOf(form, it.lemma);
     return h("div", {}, parses.map(p => h("div", { class: "drill-parse" },
       h("div", { class: "ans" }, p.forms.join(" / ")),
       h("div", {}, h("b", {}, describe(p)), " of ", h("span", { class: "greek" }, p.lemma)),
       p.english ? h("div", {}, "“" + p.english + "”",
-          voiceOf(p) === "middle" && window.trainerMiddleCause?.(p) ? h("span", { class: "muted" }, " · or, causative: “" + window.trainerMiddleCause(p) + "”") : null,
+          voiceOf(p) === "middle" ? middleOr(p) : null,
           isClause(p) ? h("span", { class: "muted", style: { fontSize: "13px" } }, " · as in a purpose clause (§36: subjunctive “may”, optative “might”). H&Q gives no paradigm translation.") : null)
         : null,
       h("div", { class: "muted", style: { fontSize: "13px" } }, source(p)))),
@@ -1371,9 +1376,9 @@ function enNorm(s) {
   t = t.replace(/^(in order that|so that|that|in order for) /, "");
   return t.replace(/^you\b/, "you_any");
 }
-// The notes mark optional words in parentheses: "(that) I may be (being) educated". Only these words are
+// The notes mark optional words in parentheses: "(that) I may be (being) educated", and a §58 middle's "stop (myself)". Only these words are
 // optional; other parentheses, like "(habitually)", are part of the rendering and must be typed.
-const EN_OPTIONAL = /\((being|that|in order that)\)\s*/g;
+const EN_OPTIONAL = /\((being|that|in order that|myself|yourself|herself|himself|itself|ourselves|yourselves|themselves|oneself)\)\s*/g;
 function enOptional(s) {
   const n = [...s.matchAll(EN_OPTIONAL)].length;
   if (!n) return [s];
@@ -1386,8 +1391,10 @@ function gradeEnglish(given, parses) {
   if (!g) return { ok: false };
   for (const p of parses) {
     // A middle also takes its causative sense, "cause to be …" (§57), beside H&Q's printed "for oneself".
-    const cause = p.english && voiceOf(p) === "middle" ? window.trainerMiddleCause?.(p) : null;
-    const alts = [p.english, p.also, cause].filter(Boolean).flatMap(s => s.split(/\s+\/\s+/)).flatMap(enOptional);
+    // A middle also takes its other senses (§57 causative; a §58 verb's special meaning) and, so earlier answers still
+    // count, a §58 verb's general "for oneself" / causative senses.
+    const mids = p.english && voiceOf(p) === "middle" ? window.trainerMiddleAlts?.(p) || [] : [];
+    const alts = [p.english, p.also, ...mids].filter(Boolean).flatMap(s => s.split(/\s+\/\s+/)).flatMap(enOptional);
     for (const a of alts) {
       // H&Q marks "(pl.)" only on the first rendering; the parse says which you it is.
       const e = p.person === 2 ? enNorm(a).replace(/^you_any\b/, p.number === "plural" ? "you_pl" : "you_sg") : enNorm(a);
@@ -1738,8 +1745,85 @@ function gradeEnglish(given, parses) {
     "γράφω": ["write", "writes", "writing", "wrote", "written"],
     "φυλάττω": ["guard", "guards", "guarding", "guarded", "guarded"],
     "κελεύω": ["order", "orders", "ordering", "ordered", "ordered"],
-  }).map(([k, [base, s, ing, past, pp]]) => [nfc(k), { base, s, ing, past, pp }]));
-  const MID = (self, cause) => (v, i) => [self(v, i), cause(v, i)];
+  }).map(([k, [base, s, ing, past, pp]]) => [nfc(k), { lemma: nfc(k), base, s, ing, past, pp }]));
+  // H&Q §58 (pp. 168–169): verbs whose middle has a SPECIAL meaning, which replaces the general "for oneself" /
+  // causative senses (§57); and the middles H&Q's later vocabularies give ("(mid.) …", from the Greek–English
+  // Vocabulary, pp. 775–792, as GLOSSARY_DATA prints them). Only meanings H&Q prints. keepSelf: H&Q also gives the
+  // general "for oneself" sense in the model verb's own words (παιδεύω, §57's "educate for oneself"), shown first. en: each sense's English principal parts [base, 3rd sg., -ing, past,
+  // past participle]; {self} = myself/yourself/… (oneself in an infinitive), {own} = my/your/… (one's), {was} =
+  // was/were. accept: graded but not shown. hq: H&Q's printed middle meaning (no Greek: it sits in "Sounds like", which must not give a form away); mid: the
+  // middle form H&Q prints (§58); page: its printed page.
+  // The general senses ("stop for myself", "cause to be stopped") are still accepted when typed, never shown.
+  const EN_OWN = ["my", "your", "her", "our", "your", "their"];
+  const VP = (base, s, ing, past, pp) => [base, s, ing, past, pp];
+  const SPECIAL_MIDDLE = new Map(Object.entries({
+    "ἄρχω": { section: "§58", page: 168, hq: "begin (+ gen.)", mid: "ἄρχομαι", en: [VP("begin", "begins", "beginning", "began", "begun")] },
+    "γράφω": { section: "§58", page: 168, hq: "note down, cause to be written; indict", mid: "γράφομαι", en: [
+      VP("note down", "notes down", "noting down", "noted down", "noted down"),
+      VP("cause to be written", "causes to be written", "causing to be written", "caused to be written", "caused to be written"),
+      VP("indict", "indicts", "indicting", "indicted", "indicted")] },
+    "διδάσκω": { section: "§58", page: 168, hq: "cause (someone) to be taught", mid: "διδάσκομαι", en: [
+      VP("cause (someone) to be taught", "causes (someone) to be taught", "causing (someone) to be taught", "caused (someone) to be taught", "caused (someone) to be taught")] },
+    "θῡ́ω": { section: "§58", page: 168, hq: "cause a sacrifice to be made, consult the gods", mid: "θῡ́ομαι", en: [
+      VP("cause a sacrifice to be made", "causes a sacrifice to be made", "causing a sacrifice to be made", "caused a sacrifice to be made", "caused a sacrifice to be made"),
+      VP("consult the gods", "consults the gods", "consulting the gods", "consulted the gods", "consulted the gods")] },
+    "λῡ́ω": { section: "§58", page: 168, hq: "unbind (one's own or for oneself), cause someone to be freed, ransom", mid: "λῡ́ομαι", en: [
+      VP("unbind for {self}", "unbinds for {self}", "unbinding for {self}", "unbound for {self}", "unbound for {self}"),
+      VP("cause someone to be freed", "causes someone to be freed", "causing someone to be freed", "caused someone to be freed", "caused someone to be freed"),
+      VP("ransom", "ransoms", "ransoming", "ransomed", "ransomed")],
+      accept: [VP("unbind {own} own", "unbinds {own} own", "unbinding {own} own", "unbound {own} own", "unbound {own} own")] },
+    "παιδεύω": { section: "§58", page: 168, keepSelf: true, hq: "cause someone to be educated or taught", mid: "παιδεύομαι", en: [
+      VP("cause someone to be educated", "causes someone to be educated", "causing someone to be educated", "caused someone to be educated", "caused someone to be educated")],
+      accept: [VP("cause someone to be taught", "causes someone to be taught", "causing someone to be taught", "caused someone to be taught", "caused someone to be taught")] },
+    "παύω": { section: "§58", page: 168, hq: "stop (oneself), cease (intransitive)", mid: "παύομαι", en: [
+      VP("stop ({self})", "stops ({self})", "stopping ({self})", "stopped ({self})", "stopped ({self})"),
+      VP("cease", "ceases", "ceasing", "ceased", "ceased")] },
+    "πείθω": { section: "§58", page: 168, hq: "+ dat. persuade oneself, obey", mid: "πείθομαι", en: [
+      VP("persuade {self}", "persuades {self}", "persuading {self}", "persuaded {self}", "persuaded {self}"),
+      VP("obey", "obeys", "obeying", "obeyed", "obeyed")] },
+    "τάττω": { section: "§58", page: 168, hq: "fall into order of battle", mid: "τάττομαι", en: [
+      VP("fall into order of battle", "falls into order of battle", "falling into order of battle", "fell into order of battle", "fallen into order of battle")] },
+    "φυλάττω": { section: "§58", page: 168, hq: "guard someone for one's own protection, be on guard against", mid: "φυλάττομαι", en: [
+      VP("guard someone for {own} own protection", "guards someone for {own} own protection", "guarding someone for {own} own protection", "guarded someone for {own} own protection", "guarded someone for {own} own protection"),
+      VP("be on guard against", "is on guard against", "being on guard against", "{was} on guard against", "been on guard against")] },
+    // Later vocabularies (H&Q p. 169: "Henceforth, when the meaning of the middle differs significantly from the
+    // active, it will be given in the vocabulary"); the Greek–English Vocabulary's wording and page.
+    "ἵστημι": { section: "Unit 12 vocabulary", page: 782, hq: "(mid. or intrans.) stand", en: [VP("stand", "stands", "standing", "stood", "stood")] },
+    "ἀφίστημι": { section: "Unit 12 vocabulary", page: 777, hq: "(mid. and intrans.) revolt", en: [VP("revolt", "revolts", "revolting", "revolted", "revolted")] },
+    "ἀποδίδωμι": { section: "Unit 12 vocabulary", page: 776, hq: "(mid.) sell", en: [VP("sell", "sells", "selling", "sold", "sold")] },
+    "αἱρέω": { section: "Unit 15 vocabulary", page: 775, hq: "(mid.) choose", en: [VP("choose", "chooses", "choosing", "chose", "chosen")] },
+    "φέρω": { section: "Unit 15 vocabulary", page: 790, hq: "(mid.) win", en: [VP("win", "wins", "winning", "won", "won")] },
+    "ἔχω": { section: "Unit 17 vocabulary", page: 781, hq: "(mid.) cling to, be next to (+ gen.)", en: [
+      VP("cling to", "clings to", "clinging to", "clung to", "clung to"),
+      VP("be next to", "is next to", "being next to", "{was} next to", "been next to")] },
+    "βουλεύω": { section: "Unit 18 vocabulary", page: 777, hq: "(mid.) take counsel with oneself, deliberate", en: [
+      VP("take counsel with {self}", "takes counsel with {self}", "taking counsel with {self}", "took counsel with {self}", "taken counsel with {self}"),
+      VP("deliberate", "deliberates", "deliberating", "deliberated", "deliberated")] },
+    "συμβουλεύω": { section: "Unit 18 vocabulary", page: 789, hq: "(mid.) consult with (+ dat.)", en: [VP("consult with", "consults with", "consulting with", "consulted with", "consulted with")] },
+    "ἀπόλλῡμι": { section: "Unit 19 vocabulary", page: 776, hq: "(mid. and intrans.) die, cease to exist", en: [
+      VP("die", "dies", "dying", "died", "died"), VP("cease to exist", "ceases to exist", "ceasing to exist", "ceased to exist", "ceased to exist")] },
+    "τρέπω": { section: "Unit 20 vocabulary", page: 790, hq: "(mid., aor. pass.) turn oneself", en: [VP("turn {self}", "turns {self}", "turning {self}", "turned {self}", "turned {self}")] },
+    "φαίνω": { section: "Unit 20 vocabulary", page: 790, hq: "(mid., perfect active, aorist passive) appear", en: [VP("appear", "appears", "appearing", "appeared", "appeared")] },
+  }).map(([k, x]) => [nfc(k), x]));
+  const SENSE = ([base, s, ing, past, pp]) => ({ base, s, ing, past, pp });
+  // The general senses (§57): "for oneself" and the causative "cause to be …".
+  const SELF_SENSE = v => SENSE([v.base, v.s, v.ing, v.past, v.pp].map(x => `${x} for {self}`));
+  const CAUSE_SENSE = v => SENSE(["cause", "causes", "causing", "caused", "caused"].map(x => `${x} to be ${v.pp}`));
+  // A verb's middle senses: shown (in order; a §58 verb's special meaning, else the two general senses) and extra
+  // (accepted when typed, never shown: H&Q's alternative wording and, for a special verb, the general senses).
+  function midSenses(v) {
+    const sp = v.lemma && SPECIAL_MIDDLE.get(v.lemma);
+    const general = [SELF_SENSE(v), CAUSE_SENSE(v)];
+    if (!sp) return { shown: general, extra: [] };
+    return { shown: [...(sp.keepSelf ? [SELF_SENSE(v)] : []), ...sp.en.map(SENSE)], extra: [...(sp.accept || []).map(SENSE), ...general] };
+  }
+  // i: slot 0–5, or null for an infinitive.
+  const fillMid = (x, i) => x.replace(/\{self\}/g, i == null ? "oneself" : EN_SELF[i]).replace(/\{own\}/g, i == null ? "one's" : EN_OWN[i])
+    .replace(/\{was\}/g, EN_WAS[i ?? 0]);
+  // The progressive "be …ing"; a "be on guard against" sense reads "am on guard against", not "am being on guard against".
+  const prog = (s, be) => s.base.startsWith("be ") ? `${be} ${s.base.slice(3)}` : `${be} ${s.ing}`;
+  // MID(tpl): a middle rendering, one string per shown sense; all = true adds the extra (graded-only) senses.
+  const MID = tpl => (v, i, all) => { const m = midSenses(v); return (all ? [...m.shown, ...m.extra] : m.shown).map(s => fillMid(tpl(s, i), i ?? null)); };
   const enSenses = x => x == null ? [] : Array.isArray(x) ? x : [x];
   // One English rendering per tense|mood|voice, by slot (0–5 = 1st–3rd sg., 1st–3rd pl.). Aspect shows.
   const EN_FINITE = {
@@ -1763,39 +1847,42 @@ function gradeEnglish(given, parses) {
     "aorist|subjunctive|passive": v => `may be ${v.pp}`,
     "present|optative|passive": v => `might be (being) ${v.pp}`,
     "aorist|optative|passive": v => `might be ${v.pp}`,
-    // Every middle has two senses: H&Q's "for oneself" and the causative "cause to be …" (§57: "have (someone) do it,
-    // cause it to be done", in the drill sheets' wording). MID returns [for oneself, causative]; enSenses reads either shape.
-    "future|indicative|middle": MID((v, i) => `will ${v.base} for ${EN_SELF[i]}`, v => `will cause to be ${v.pp}`),
-    "aorist|indicative|middle": MID((v, i) => `${v.past} for ${EN_SELF[i]}`, v => `caused to be ${v.pp}`),
-    "aorist|subjunctive|middle": MID((v, i) => `may ${v.base} for ${EN_SELF[i]}`, v => `may cause to be ${v.pp}`),
-    "aorist|optative|middle": MID((v, i) => `might ${v.base} for ${EN_SELF[i]}`, v => `might cause to be ${v.pp}`),
-    // H&Q p. 164: these middles are the passive's forms (middle/passive); the English is the middle's two senses.
-    "present|indicative|middle": MID((v, i) => `${EN_BE[i]} ${v.ing} for ${EN_SELF[i]}`, (v, i) => `${EN_BE[i]} causing to be ${v.pp}`),
-    "imperfect|indicative|middle": MID((v, i) => `${EN_WAS[i]} ${v.ing} for ${EN_SELF[i]}`, (v, i) => `${EN_WAS[i]} causing to be ${v.pp}`),
-    "perfect|indicative|middle": MID((v, i) => `${EN_HAVE[i]} ${v.pp} for ${EN_SELF[i]}`, (v, i) => `${EN_HAVE[i]} caused to be ${v.pp}`),
-    "pluperfect|indicative|middle": MID((v, i) => `had ${v.pp} for ${EN_SELF[i]}`, v => `had caused to be ${v.pp}`),
-    "present|subjunctive|middle": MID((v, i) => `may be ${v.ing} for ${EN_SELF[i]}`, v => `may be causing to be ${v.pp}`),
-    "present|optative|middle": MID((v, i) => `might be ${v.ing} for ${EN_SELF[i]}`, v => `might be causing to be ${v.pp}`),
+    // A middle's senses (midSenses): H&Q's "for oneself" and the causative "cause to be …" (§57), or a §58 verb's
+    // special meaning (SPECIAL_MIDDLE). MID returns one string per sense; enSenses reads either shape.
+    "future|indicative|middle": MID(s => `will ${s.base}`),
+    "aorist|indicative|middle": MID(s => s.past),
+    "aorist|subjunctive|middle": MID(s => `may ${s.base}`),
+    "aorist|optative|middle": MID(s => `might ${s.base}`),
+    // H&Q p. 164: these middles are the passive's forms (middle/passive); the English is the middle's senses.
+    "present|indicative|middle": MID((s, i) => prog(s, EN_BE[i])),
+    "imperfect|indicative|middle": MID((s, i) => prog(s, EN_WAS[i])),
+    "perfect|indicative|middle": MID((s, i) => `${EN_HAVE[i]} ${s.pp}`),
+    "pluperfect|indicative|middle": MID(s => `had ${s.pp}`),
+    "present|subjunctive|middle": MID(s => prog(s, "may be")),
+    "present|optative|middle": MID(s => prog(s, "might be")),
   };
   const EN_INF = {
     "present|active": v => `to be ${v.ing} / to ${v.base}`, "aorist|active": v => `to ${v.base} (simple)`,
     "perfect|active": v => `to have ${v.pp}`, "future|active": v => `to be going to ${v.base}`,
     "present|passive": v => `to be (being) ${v.pp}`, "aorist|passive": v => `to be ${v.pp} (simple)`,
     "perfect|passive": v => `to have been ${v.pp}`, "future|passive": v => `to be going to be ${v.pp}`,
-    "aorist|middle": MID(v => `to ${v.base} for oneself (simple)`, v => `to cause to be ${v.pp} (simple)`),
-    "present|middle": MID(v => `to be ${v.ing} for oneself`, v => `to be causing to be ${v.pp}`),
-    "perfect|middle": MID(v => `to have ${v.pp} for oneself`, v => `to have caused to be ${v.pp}`),
+    "aorist|middle": MID(s => `to ${s.base} (simple)`),
+    "present|middle": MID(s => prog(s, "to be")),
+    "perfect|middle": MID(s => `to have ${s.pp}`),
   };
-  const MIDDLE_EN_NOTE = "Middle English: H&Q's \u201cfor oneself\u201d sense and the causative \u201ccause to be \u2026\u201d (H&Q \u00a757); verbs with a special middle meaning (\u00a758, e.g. \u03c0\u03b1\u03cd\u03bf\u03bc\u03b1\u03b9 \u201cstop, cease\u201d) use that instead.";
-  // The drill grades a middle's typed English against both senses: H&Q's printed "for oneself" and this causative.
-  window.trainerMiddleCause = it => {
+  const MIDDLE_EN_NOTE = "Middle English: H&Q's \u201cfor oneself\u201d sense and the causative \u201ccause to be \u2026\u201d (H&Q \u00a757); verbs with a special middle meaning (H&Q \u00a758, p. 168, e.g. \u03c0\u03b1\u03cd\u03bf\u03bc\u03b1\u03b9 \u201cstop (oneself), cease\u201d) show that meaning instead.";
+  // The drill grades a middle's typed English against every sense: the shown ones (H&Q's "for oneself" and the
+  // causative, or a §58 verb's special meaning) and, with all, the graded-only ones (the general senses of a §58 verb).
+  window.trainerMiddleAlts = (it, all = true) => {
     const v = EN_VERB.get(nfc(it.lemma || ""));
-    if (!v || (it.voice || "active") !== "middle") return null;
-    if (it.mood === "infinitive") return enSenses(EN_INF[`${it.tense}|middle`]?.(v))[1]?.replace(/ \(simple\)$/, "") || null;
+    if (!v || (it.voice || "active") !== "middle") return [];
+    if (it.mood === "infinitive") return enSenses(EN_INF[`${it.tense}|middle`]?.(v, null, all)).map(x => x.replace(/ \(simple\)$/, ""));
     const i = (it.number === "plural" ? 3 : 0) + (it.person || 1) - 1;
-    const c = enSenses(EN_FINITE[`${it.tense}|${it.mood}|middle`]?.(v, i))[1];
-    return c ? `${EN_SUBJ[i]} ${c}` : null;
+    return enSenses(EN_FINITE[`${it.tense}|${it.mood}|middle`]?.(v, i, all)).map(c => `${EN_SUBJ[i]} ${c}`);
   };
+  // A §58 / vocabulary special middle, for notes: "H&Q §58, p. 168: παύομαι stop (oneself), cease (intransitive)".
+  const specialNote = lemma => { const sp = SPECIAL_MIDDLE.get(nfc(lemma || "")); return sp ? `Special middle meaning (H&Q ${sp.section}, p. ${sp.page}): ${sp.hq}.` : null; };
+  window.trainerSpecialMiddle = SPECIAL_MIDDLE;
   const EN_MOOD_NOTE = "(that) …: conventional purpose-clause rendering; the clause decides.";
   // Declined tables, by label. { sg, pl }: a noun phrase ("the" is added unless bare); { cases }: the
   // English per case; { lines }: written out whole. Endings charts take the model word of their section.
@@ -1884,15 +1971,17 @@ function gradeEnglish(given, parses) {
     if (t.section === "inf") {
       const v = EN_VERB.get(nfc(t.lemma || ""));
       const words = v && t.rows.filter((_, i) => !t.dash?.[i]).map(r => { const [tn, , vc] = as(r.toLowerCase(), "infinitive", t.voice || "active"); return enSenses(EN_INF[`${tn}|${vc}`]?.(v)).join(" / ") || null; });
-      return words && words.every(Boolean) ? { lines: [["", words.join(" · ")]], note: null } : null;
+      const mid = (t.voice || "active") === "middle" && !t.enAs ? specialNote(t.lemma) : null;
+      return words && words.every(Boolean) ? { lines: [["", words.join(" · ")]], note: mid } : null;
     }
     if (t.tense) {
       const v = EN_VERB.get(nfc(t.lemma || "")), f = EN_FINITE[as(t.tense, t.mood, t.voice || "active").join("|")];
       if (!v || !f) return null;
       const that = t.mood === "subjunctive" || t.mood === "optative" ? "(that) " : "";
       const cell = i => enSenses(f(v, i)).map(x => `${EN_SUBJ[i]} ${x}`).join(" / ");
+      const mid = as(t.tense, t.mood, t.voice || "active")[2] === "middle" ? specialNote(t.lemma) : null;
       return { lines: [["Sg.", that + [0, 1, 2].map(cell).join(" · ")], ["Pl.", that + [3, 4, 5].map(cell).join(" · ")]],
-        note: that ? EN_MOOD_NOTE : null };
+        note: [mid, that ? EN_MOOD_NOTE : null].filter(Boolean).join(" ") || null };
     }
     return declSounds(t);
   }
@@ -2054,7 +2143,10 @@ function gradeEnglish(given, parses) {
       const c = order[idx % order.length], v = c.v;
       const full = t.mood === "infinitive" ? [[c.p.forms[0].map(nfc)]] : [0, 1, 2].map(r => [0, 1].map(col => slotForms(c.p, r, col)));
       const n = ppNumOf(t.tense, t.voice || "active"), pp = (ppsOf(c.lemma) || v.pp || [])[n - 1];
-      return { lemma: c.lemma, unit: v.unit, english: v.en?.[0] || null, full, pp: `PP ${PP_ROMAN[n - 1]} ${nfc(pp)}`,
+      // A middle card's example verb with a special middle meaning (§58) gives that meaning beside its gloss.
+      const sp = (t.voice || "active") === "middle" ? SPECIAL_MIDDLE.get(c.lemma) : null;
+      const english = sp ? `${v.en?.[0] || ""}; ${sp.hq.startsWith("(") ? sp.hq : "mid. " + sp.hq} (H&Q p. ${sp.page})` : v.en?.[0] || null;
+      return { lemma: c.lemma, unit: v.unit, english, full, pp: `PP ${PP_ROMAN[n - 1]} ${nfc(pp)}`,
         caption: `e.g. ${c.lemma} ⚙`, earlier: v.unit < u };
     }
     return null;
@@ -2518,7 +2610,7 @@ function gradeEnglish(given, parses) {
   const refVerbs = () => DRILL_BUILT.verbs.filter(v => v.unit <= REF_VERB_UNITS).map(v => ({ ...v, lemma: nfc(v.lemma) }));
   for (const v of DRILL_BUILT.verbs) if (v.en && !EN_VERB.has(nfc(v.lemma))) {
     const [base, s, ing, past, pp] = v.en;
-    EN_VERB.set(nfc(v.lemma), { base, s, ing, past, pp });
+    EN_VERB.set(nfc(v.lemma), { lemma: nfc(v.lemma), base, s, ing, past, pp });
   }
   const builtSrc = (v, p, m) => `⚙ Built by rule from ${v.lemma}'s principal parts (Unit ${v.unit} vocabulary) + `
     + (m.full ? m.source.replace(/^Endings from /, "the endings of ") : `H&Q's ${p.section} rules`) + "; not printed in H&Q";
