@@ -31,5 +31,5 @@ export async function loadTrainer(file = TRAINER) {
   return { html, pool, tables: scope => ctx.trainerTables(scope), refTables: (unit, only) => ctx.trainerRefTables(unit, only),
     refVerbUnits: ctx.trainerRefVerbUnits, refJump: (unit, only) => ctx.trainerRefJump(unit, only), refJumpForm: (unit, only) => ctx.trainerRefJumpForm(unit, only), formation: t => ctx.trainerFormation(t), partsRows: (unit, mode) => ctx.trainerPartsRows(unit, mode), words: (unit, mode) => ctx.trainerWordsInScope(unit, mode), vocabCards: (unit, mode, pos, seed) => ctx.trainerVocabCards(unit, mode, pos, seed), vocab: t.VOCAB_DATA, glossary: t.GLOSSARY_DATA, gradeEnglish: t.gradeEnglish, glossarySearch: q => ctx.trainerGlossarySearch(q), built: t.DRILL_BUILT, coverage: t.TRAINER_COVERAGE,
     quiz: ctx.trainerQuiz, refHref: (...a) => ctx.trainerRefHref(...a), combos: (unit, mode) => ctx.trainerCombos(unit, mode),
-    ppMap: (unit, mode) => ctx.trainerPPMap(unit, mode), specialMiddle: ctx.trainerSpecialMiddle, middleAlts: (it, all) => ctx.trainerMiddleAlts(it, all) };
+    ppMap: (unit, mode) => ctx.trainerPPMap(unit, mode), specialMiddle: ctx.trainerSpecialMiddle, middleAlts: (it, all) => ctx.trainerMiddleAlts(it, all), endingsGuide: ctx.trainerEndingsGuide };
 }

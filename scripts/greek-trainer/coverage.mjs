@@ -129,6 +129,13 @@
 //      one of its Reference middle tables (Units 1–20) doesn't show the special meaning, or shows the general "stop for
 //      myself" sense where H&Q gives only the special one; the drill grader refuses the special meaning or (so earlier
 //      answers still count) the general senses; or an Ending-tables example verb on a middle card doesn't give it.
+//  25. the "How the endings work" guide (#/endings-guide) drifts from the data: each line of endings (two base sets, four
+//      tweaks, three oddballs) must equal its Ending-tables card's (and each `also` card's) printed forms with the stem and
+//      accents stripped: every listed ending (after its `pre`, σ / θη) ends every form of that person, the six persons
+//      share one stem, and a printed alternative the line doesn't list (the 1st aorist optative's -ειας, -ειε(ν), -ειαν)
+//      is named in the line's `alts`; the guide has its two base sets, the four tweaks and three oddballs, each with an
+//      example form; and every Greek form it prints is in the trainer's data (an Ending-tables card, the drill pool, or a
+//      ⚙ built vocabulary verb like παύω), never invented.
 // Units above supportedThrough are reported (and listed on the unit screens), not failed.
 import fs from "node:fs";
 import { loadTrainer, TRAINER } from "./load-trainer.mjs";
@@ -1332,6 +1339,54 @@ const special = (() => {
   return { bad, tables, verbs: verbs.size, table: SP.size, examples };
 })();
 for (const b of special.bad) failures.push(b);
+
+// 25. "How the endings work" (#/endings-guide): every ending matches the παιδεύω (λείπω) paradigms it summarises.
+const guide = (() => {
+  const bad = [], EG = trainer.endingsGuide, G = EG.guide, P = nfc("παιδεύω");
+  const bare = s => nfc(String(s).normalize("NFD").replace(/[\u0300-\u0344\u0346-\u036f]/g, ""));   // keeps the iota subscript (U+0345)
+  const cards = trainer.tables({ unit: 20, mode: "through" }).filter(t => t.pair && t.tense);
+  const cardOf = key => {
+    const k = key.split("|"), [lemma, tense, mood, voice] = k.length === 4 ? k : [P, ...k];
+    return cards.find(t => nfc(t.lemma) === nfc(lemma) && t.tense === tense && t.mood === mood && (t.voice || "active") === voice) || null;
+  };
+  let lines = 0, cells = 0;
+  for (const l of EG.lines()) {
+    const alts = new Set((l.alts ? EG.set(l.alts).flat() : []).map(bare));
+    for (const key of [l.card, ...(l.also || [])]) {
+      const id = `endings guide (${l.where}, ${l.label} = ${key})`, t = cardOf(key);
+      if (!t) { bad.push(`${id}: no Ending-tables card`); continue; }
+      lines++;
+      const full = [0, 1, 2].map(r => t.full[r][0]).concat([0, 1, 2].map(r => t.full[r][1]));   // 1sg 2sg 3sg 1pl 2pl 3pl
+      if (l.endings.length !== 6) { bad.push(`${id}: ${l.endings.length} persons, not 6`); continue; }
+      const stems = new Set();
+      l.endings.forEach((gs, i) => {
+        const forms = (full[i] || []).map(bare), used = new Set();
+        cells++;
+        for (const g of gs) {
+          const e = bare((l.pre || "") + g), hit = forms.filter(f => f.endsWith(e));
+          if (!hit.length) bad.push(`${id}, person ${i + 1}: “-${g}” doesn't end ${(full[i] || []).join(" / ")}`);
+          for (const f of hit) { stems.add(f.slice(0, f.length - e.length)); used.add(f); }
+        }
+        for (const f of forms) if (!used.has(f) && ![...alts].some(a => f.endsWith(bare((l.pre || "") + a))))
+          bad.push(`${id}, person ${i + 1}: H&Q also print ${f}, which the guide neither lists nor notes (alts)`);
+      });
+      if (stems.size > 1) bad.push(`${id}: the endings leave ${stems.size} different stems (${[...stems].join(", ")}): an ending is cut in the wrong place`);
+    }
+  }
+  if (G.base?.lines?.length !== 2) bad.push("endings guide: needs its two base sets");
+  if (G.tweaks?.map(t => t.n).join() !== "1,2,3,4") bad.push("endings guide: needs tweaks 1–4");
+  if (G.oddballs?.length !== 3) bad.push("endings guide: needs three oddballs");
+  for (const b of [G.base, ...G.tweaks, ...G.oddballs]) if (!b.ex?.some(x => x?.gk)) bad.push(`endings guide: ${b.title} has no example form`);
+  // Every Greek form the guide shows is printed somewhere in the trainer's data.
+  const known = new Set();
+  for (const t of cards) for (const r of t.full) for (const c of r) for (const f of c || []) known.add(nfc(f));
+  for (const x of trainer.pool.book) for (const f of [x.form, ...(x.forms || [])]) if (f) known.add(nfc(f));
+  for (const v of trainer.built.verbs) for (const p of v.paradigms) for (const c of p.forms) for (const f of c) known.add(nfc(f));
+  const forms = EG.forms();
+  for (const f of forms) if (!known.has(nfc(f.replace(/-/g, "").replace(/…$/, "")))) bad.push(`endings guide: “${f}” isn't a form in the trainer's data`);
+  return { bad, lines, cells, forms: forms.length };
+})();
+for (const b of guide.bad) failures.push(b);
 for (const b of vocabCards.bad) failures.push(b);
 const live = loadTrainerCoverage(trainer.html);
 if (!WRITE && JSON.stringify(live) !== JSON.stringify(block))
@@ -1369,4 +1424,5 @@ console.log(`greek-trainer: Forms at a glance PP map: ${ppMap.rows} principal-pa
   console.log(`greek-trainer: Vocabulary flashcards: every deck = the Vocabulary list's words, both faces non-empty (${vocabCards.cards} cards over every unit, both scopes). `
     + `Unit only: ${[1, 2, 3, 4, 5].map(u => `U${u} ${z[`${u}|only`]}`).join(", ")}; through: ${[1, 2, 3, 4, 5].map(u => `1–${u} ${z[`${u}|through`]}`).join(", ")}.`); }
 console.log(`greek-trainer: Special middles: ${special.table} verbs in SPECIAL_MIDDLE (H&Q §58 + vocabularies), ${special.tables} Reference middle tables of ${special.verbs} verbs show the special meaning; ${special.examples} Ending-tables example verbs.`);
+console.log(`greek-trainer: How the endings work: ${guide.lines} ending lines (${guide.cells} persons) match their Ending-tables cards; ${guide.forms} Greek forms found in the data.`);
 console.log("greek-trainer coverage check passed.");
