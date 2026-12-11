@@ -1941,23 +1941,30 @@ function gradeEnglish(given, parses) {
   // One Ending-tables card per infinitive H&Q prints for παιδεύω (§26, §30, §43), in its own unit (tenseUnit):
   // a single-row pair, the bare ending beside παιδεύω's form. The Reference page's infinitive tables are built
   // from these same book items; coverage.mjs check 17 holds the two together.
+  // λείπω's 2nd aorist infinitives (§59.4, p. 171: λιπεῖν, λιπέσθαι) get cards too, split on the unaugmented stem λιπ-
+  // (SECOND_AORIST_STEMS). H&Q prints those two endings accented ("the endings -εῖν and -έσθαι. Note the persistent
+  // accent"), so their cards keep the form's accent on the ending; παιδεύω's endings stay bare, as before.
   function infinitiveCards(scope, settings) {
     if (!settings.cats.includes("inf")) return [];
     const out = [];
-    const its = drillPoolCache.book.filter(it => it.src === "book" && !it.sameAs && it.mood === "infinitive" && nfc(it.lemma) === nfc("παιδεύω")
+    const its = drillPoolCache.book.filter(it => it.src === "book" && !it.sameAs && it.mood === "infinitive"
+      && (nfc(it.lemma) === nfc("παιδεύω") || it.variant === "second aorist")
       && inScope(it, scope) && voiceOn(settings, it.voice));
-    its.sort((a, b) => a.tenseUnit - b.tenseUnit || (a.voice === b.voice ? 0 : a.voice === "active" ? -1 : 1)
+    its.sort((a, b) => a.tenseUnit - b.tenseUnit || !!a.variant - !!b.variant || (a.voice === b.voice ? 0 : a.voice === "active" ? -1 : 1)
       || INF_ORDER.indexOf(a.tense) - INF_ORDER.indexOf(b.tense));
     for (const it of its) {
-      const voice = it.voice || "active", k = `${it.tense}|${voice}`, stem = INF_STEM[k];
+      const voice = it.voice || "active", k = `${it.tense}|${voice}`, second = it.variant === "second aorist";
+      const stem = second ? SECOND_AORIST_STEMS[nfc(it.lemma)]?.[1] : INF_STEM[k];
       const forms = it.forms.map(nfc);
-      const ends = stem ? [...new Set(forms.map(f => deAccent(f)).filter(d => d.startsWith(stem) && d.length > stem.length).map(d => d.slice(stem.length)))] : [];
+      const tail = f => second ? nfc(letters(f).slice(letters(stem).length).join("")) : deAccent(f).slice(stem.length);
+      const ends = stem ? [...new Set(forms.filter(f => { const d = deAccent(f); return d.startsWith(stem) && d.length > stem.length; }).map(tail))] : [];
       if (!ends.length) continue;   // no clean split: never shown as a whole form
-      const alt = INF_MARK[k] ? ends.map(e => INF_MARK[k] + e) : [];
+      const alt = !second && INF_MARK[k] ? ends.map(e => INF_MARK[k] + e) : [];
       const book = `${it.section}, ${pagesRef(it.pages || String(it.page))}`;
-      out.push({ id: voice === "active" ? `e:${it.tense}|infinitive` : `e:${it.lemma}|${it.tense}|infinitive|${voice}`,
-        tense: it.tense, mood: "infinitive", voice, section: "inf", label: `${cap(it.tense)} infinitive ${voice}`,
+      out.push({ id: second ? `e:${nfc(it.lemma)}|${it.tense}|infinitive|${voice}|2nd` : voice === "active" ? `e:${it.tense}|infinitive` : `e:${it.lemma}|${it.tense}|infinitive|${voice}`,
+        tense: it.tense, mood: "infinitive", voice, section: "inf", label: `${cap(it.tense)} infinitive ${voice}` + (second ? ` of ${nfc(it.lemma)}` : ""),
         corner: "Tense", rows: [cap(it.tense)], cols: ["Infinitive"], sec: it.section, lemma: it.lemma, tenseUnit: it.tenseUnit,
+        variant: it.variant || null,
         cells: [[ends]], full: [[forms]], accepts: (g, e) => endingAccepts(g, [...e, ...alt]),
         formation: infFormationLine(it.lemma, it.tense, voice, forms[0]),
         source: `Ending and form from H&Q's ${it.lemma} ${book}`,

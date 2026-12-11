@@ -78,7 +78,8 @@
 //      looks like a duplicate card and merges the two tables' history. The four perfect/pluperfect M/P stem types
 //      (§43c: vowel, labial, palatal, dental) must each name their type in the title and sit together in book order.
 //  17. an infinitive on the Reference page has no Ending-tables card in the same scope (every unit 1–20): each row of
-//      παιδεύω's infinitive tables in "Unit N only" (that unit's tables) and "through Unit N" must be a card
+//      παιδεύω's infinitive tables in "Unit N only" (that unit's tables) and "through Unit N", and the aorist row of
+//      λείπω's (its printed 2nd aorist λιπεῖν / λιπέσθαι, §59, in scope), must be a card of that verb
 //      (mood infinitive, same tense and voice) in the matching Ending-tables scope, holding the same form, and every
 //      infinitive card must be such a row (no card outside its unit). The card is a one-row pair (check 15): its
 //      ending is the tail of the form and is accepted, and the form is accepted by the verb half's grader.
@@ -99,7 +100,8 @@
 //      infinitive-table row), has two rows for one, or has a row neither page shows; a row has no English or no
 //      principal-part text, cites the wrong part (H&Q §19), or shows a stem that παιδεύω's printed 1st sg. doesn't start
 //      with (the stem + ησ for the future passive); its Reference link has "undefined" in it or doesn't land on a rendered table; or its Endings
-//      are empty or aren't the matching Ending-tables card's endings (παιδεύω's card, the vowel-stem one for the perfect /
+//      are empty or "—" (unless the row is on the commented COMBO_NO_ENDINGS allowlist, empty today; λείπω's 2nd aorist
+//      infinitives show their own cards' -εῖν / -έσθαι) or aren't the matching Ending-tables card's endings (παιδεύω's card, the vowel-stem one for the perfect /
 //      pluperfect passive; an infinitive row shows its card's single ending, a finite row all six persons). A middle that
 //      H&Q p. 164 says is the passive's forms (παιδεύω's drill items with sameAs "passive") is a row with no table of its
 //      own: its Endings are the passive card's (through the unit) and its link the passive table.
@@ -485,11 +487,17 @@ function infinitiveCardsAudit(trainer) {
   for (let n = 1; n <= 20; n++) for (const mode of ["only", "through"]) {
     const only = mode === "only", where = `Unit ${n} ${mode}`;
     const rows = trainer.refTables(n, only).filter(t => t.section === "inf" && !t.group && nfc(t.lemma) === PAI && (!only || t.tenseUnit === n))
-      .flatMap(t => t.rows.map((r, i) => ({ tense: r.toLowerCase(), voice: t.voice || "active", forms: (t.cells[i]?.[0] || []).map(nfc), label: t.label })));
+      .flatMap(t => t.rows.map((r, i) => ({ lemma: PAI, tense: r.toLowerCase(), voice: t.voice || "active", forms: (t.cells[i]?.[0] || []).map(nfc), label: t.label })));
+    // λείπω's printed 2nd aorist infinitives (§59.4, p. 171: λιπεῖν, λιπέσθαι) are cards too: the aorist row of λείπω's
+    // infinitive table on the Reference page (a verb table, with its group), in the unit that prints them (7).
+    const inf2 = new Set(trainer.pool.book.filter(it => it.src === "book" && it.variant === "second aorist" && it.mood === "infinitive"
+      && (only ? it.tenseUnit === n : it.tenseUnit <= n)).map(it => `${nfc(it.lemma)}|${it.voice || "active"}`));
+    for (const t of trainer.refTables(n, only)) if (t.section === "inf" && inf2.has(`${nfc(t.lemma || "")}|${t.voice || "active"}`))
+      t.rows.forEach((r, i) => { if (r === "Aorist") rows.push({ lemma: nfc(t.lemma), tense: "aorist", voice: t.voice || "active", forms: (t.cells[i]?.[0] || []).map(nfc), label: t.label }); });
     const got = trainer.tables({ unit: n, mode }).filter(t => t.mood === "infinitive");
     if (only) perUnit[n] = got.map(t => t.label);
     for (const r of rows) {
-      const c = got.find(t => t.tense === r.tense && (t.voice || "active") === r.voice);
+      const c = got.find(t => nfc(t.lemma) === r.lemma && t.tense === r.tense && (t.voice || "active") === r.voice);
       if (!c) { bad.push(`${where}: the Reference page's ${r.tense} ${r.voice} infinitive (“${r.label}”) has no Ending-tables card`); continue; }
       cards++;
       const full = (c.full?.[0]?.[0] || []).map(nfc), ends = c.cells?.[0]?.[0] || [];
@@ -501,7 +509,7 @@ function infinitiveCardsAudit(trainer) {
       }
       for (const f of full) if (!c.acceptsFull(f, c.full[0][0])) bad.push(`${where}: “${c.label}” doesn't accept its own form ${f}`);
     }
-    for (const c of got) if (!rows.some(r => r.tense === c.tense && r.voice === (c.voice || "active")))
+    for (const c of got) if (!rows.some(r => r.lemma === nfc(c.lemma) && r.tense === c.tense && r.voice === (c.voice || "active")))
       bad.push(`${where}: Ending-tables card “${c.label}” has no infinitive on the Reference page in this scope`);
   }
   return { bad, cards, perUnit };
@@ -750,6 +758,10 @@ function unitVerbAudit(trainer) {
 }
 
 // Check 10: one infinitive table per verb and voice, holding every infinitive tense taught so far.
+// Forms at a glance rows (combo keys, "tense|mood|voice[|2nd aorist]") allowed to show no Endings (empty or "—").
+// Each entry needs a comment saying why H&Q gives no ending to show. Empty: every Unit 1–20 row has its endings.
+const COMBO_NO_ENDINGS = new Set([
+]);
 function combosAudit(trainer) {
   const bad = [];
   let rows = 0;
@@ -774,8 +786,8 @@ function combosAudit(trainer) {
       if (t.section === "inf") t.rows.forEach((r, i) => { if (!t.dash?.[i]) want.add(`${r.toLowerCase()}|infinitive|${t.voice || "active"}`); });
       else if (t.tense && t.mood) want.add(`${t.tense}|${t.mood}|${t.voice || "active"}`);
     }
-    // λείπω's 2nd aorist infinitives (λιπεῖν, λιπέσθαι, §59) have no Ending-tables card (those are παιδεύω's, check 17);
-    // they are rows of λείπω's infinitive table on the Reference page, so the glance shows them with Endings "—".
+    // λείπω's 2nd aorist infinitives (λιπεῖν, λιπέσθαι, §59) are rows of λείπω's infinitive table on the Reference page;
+    // they have their own Ending-tables cards (-εῖν, -έσθαι, check 17), so their Endings are checked like any row.
     const inf2 = it => it.src === "book" && it.variant === "second aorist" && it.mood === "infinitive"
       && (mode === "only" ? it.tenseUnit === u : it.tenseUnit <= u);
     for (const it of trainer.pool.book) if (inf2(it)) want.add(`aorist|infinitive|${it.voice || "active"}|2nd aorist`);
@@ -815,8 +827,10 @@ function combosAudit(trainer) {
       const cardKey = r.sameAs ? `${r.tense}|${r.mood}|${r.sameAs}` : r.key;
       const card = (r.sameAs ? cardsThru : cards).find(t => nfc(t.lemma || "") === nfc(r.lemma) && keyOf(t) === cardKey);
       const e = r.endings, cell = x => x && x.length ? x.join(" / ") : "—";
-      if (r.variant === "second aorist" && r.mood === "infinitive") { if (e || card) bad.push(`${id}: a 2nd aorist infinitive with an Endings card`); }
-      else if (!String(r.endingsText || "").trim() || !e) bad.push(`${id}: no Endings`);
+      const blank = !e || !String(r.endingsText || "").trim() || /^[\s—–-]*$/.test(r.endingsText)
+        || (r.mood === "infinitive" ? /^[\s—–-]*$/.test(e.inf || "") : [...(e.sg || []), ...(e.pl || [])].every(x => x === "—"));
+      if (blank && COMBO_NO_ENDINGS.has(r.key)) { /* allowlisted: see COMBO_NO_ENDINGS */ }
+      else if (blank) bad.push(`${id}: no Endings (empty or “—”); add the Ending-tables card, or allowlist the row in COMBO_NO_ENDINGS with the reason`);
       else if (!card) bad.push(`${id}: Endings, but no Ending-tables card for it`);
       else if (JSON.stringify(e.cells) !== JSON.stringify(card.cells)) bad.push(`${id}: Endings ${JSON.stringify(e.cells)} aren't the card's ${JSON.stringify(card.cells)}`);
       else if (r.mood === "infinitive" ? e.inf !== cell(card.cells[0][0]) || !e.inf.trim()
