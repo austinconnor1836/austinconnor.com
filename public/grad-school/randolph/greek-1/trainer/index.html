@@ -558,6 +558,36 @@ table.ref-table { margin: 0; font-size: clamp(16px, 4.2vw, 20px); }
   .eg-table tr { display: table-row; padding: 0; }
   .eg-table td { display: table-cell; padding: 10px 8px; border-bottom: 1px solid var(--line); }
 }
+.eg-tab-rule { margin: 14px 0 6px; font-size: 16px; line-height: 1.45; }
+.eg-table.eg-cmp, .eg-table.eg-inf, .eg-table.eg-part, .eg-table.eg-cv { table-layout: fixed; width: 100%; }
+.eg-cmp caption, .eg-part caption, .eg-cv caption { caption-side: top; font-size: 13px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; padding: 0 0 4px; }
+.eg-table.eg-cmp th[scope="row"], .eg-table.eg-inf th[scope="row"], .eg-table.eg-part th[scope="row"], .eg-table.eg-cv th[scope="row"] { white-space: normal; font-size: 14px; padding: 8px 4px; }
+.eg-table.eg-cmp th[scope="col"], .eg-table.eg-inf th[scope="col"], .eg-table.eg-part th[scope="col"], .eg-table.eg-cv th[scope="col"] { font-size: 13px; padding: 6px 4px; text-transform: none; letter-spacing: 0; overflow-wrap: normal; word-break: normal; hyphens: auto; }
+.eg-table.eg-cmp td, .eg-table.eg-inf td, .eg-table.eg-part td, .eg-table.eg-cv td { font-size: 18px; padding: 8px 4px; overflow-wrap: anywhere; vertical-align: top; }
+.eg-cmp th:first-child { width: 17%; }
+.eg-cmp th:nth-child(2), .eg-cmp th:nth-child(3) { width: 25%; }
+.eg-table.eg-cmp td.eg-chg { font-family: inherit; font-size: 14px; line-height: 1.35; color: var(--muted); }
+.eg-inf th:first-child, .eg-part th:first-child { width: 28%; }
+.eg-part th:nth-child(2) { width: 22%; }
+.eg-table.eg-cmp th[scope="row"], .eg-table.eg-part th[scope="row"], .eg-table.eg-cv th[scope="row"] { vertical-align: top; }
+.eg-cv th:first-child { width: 22%; }
+.eg-hl { color: var(--accent); background: var(--accent-soft); font-weight: 750; border-radius: 3px; padding: 0 1px; }
+.eg-orig { color: var(--muted); font-size: 15px; }
+.eg-table td .eg-lx { font-size: 13px; }
+.eg-table td .eg-lx .eg-gk { font-size: 15px; }
+.eg-cmp .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.eg-hook { margin-top: 16px; }
+.eg-later-h { margin-top: 28px; }
+.eg-later { margin-top: 12px; }
+.eg-later > summary { min-height: 44px; display: flex; flex-direction: column; justify-content: center; cursor: pointer; padding: 4px 0; }
+.eg-later-t { font-size: 19px; font-weight: 650; }
+.eg-later-u { font-size: 14px; }
+.eg-sub { font-size: 16px; margin: 14px 0 4px; }
+.eg-lx { display: block; font-size: 15px; color: var(--muted); }
+.eg-lx .eg-gk { font-size: 17px; color: var(--ink); }
+.eg-cv { margin: 10px 0; }
+.eg-cv .eg-ends { margin: 2px 0; line-height: 1.6; overflow-wrap: anywhere; }
+.eg-notyet { margin-top: 18px; }
 .eg-card { margin-top: 14px; }
 .eg-card h3 { margin: 0 0 6px; font-size: 19px; line-height: 1.35; }
 .eg-what { font-weight: 500; }
@@ -5510,87 +5540,254 @@ function vocabCardsStart(last, max) {
     settings: query => readSettings(query), hash: (s, seed) => quizHash(s, seed), parsesOfForm, gradeForm, reset: () => { bankCache = new Map(); } };
 })();
 
-/* "How the endings work" (#/endings-guide): two base sets + four tweaks + three oddballs, for a student who has the
-   principal parts but finds the many ending sets overwhelming. Every line of endings names the Ending-tables card it
-   summarises (card: "lemma|tense|mood|voice", παιδεύω when no lemma; also: more cards it must match too), and
-   coverage.mjs (check 25) strips the stem and accents from that card's printed forms and requires the same endings,
-   in person order, with one common stem; a printed alternative the line leaves out must be named in its `alts` (and
-   shown in a note). A set is "1sg, 2sg, 3sg, 1pl, 2pl, 3pl", alternatives split by " / ", "—" = no ending. `pre` is
-   the piece in front of every ending (σ, θη). Every {gk} form must be printed in the trainer's data (an Ending-tables
-   card, the drill pool, or a ⚙ built vocabulary verb such as παύω), hyphens and a trailing "…" aside. */
+/* "How the endings work" (#/endings-guide): two base sets + four tweaks + three oddballs + the infinitives, for a
+   student who has the principal parts but finds the many ending sets overwhelming, then the later units folded away.
+   Every line of endings names the Ending-tables card it summarises (card: "lemma|tense|mood|voice", παιδεύω when no
+   lemma; also: more cards it must match too), and coverage.mjs (check 25) strips the stem and accents from that card's
+   printed forms and requires the same endings, in person order, with one common stem; a printed alternative the line
+   leaves out must be named in its `alts` (and shown in a note). A set is "1sg, 2sg, 3sg, 1pl, 2pl, 3pl", alternatives
+   split by " / ", "—" = no ending. `pre` is the piece in front of every ending (σ, θη). Each tweak and oddball shows its
+   lines as comparison tables (`cmp`: line `a` beside line `b`, by `id`, with a "What changes" note per person): check 25
+   also requires "no change" rows to have the same endings, "+ σ" rows to add σ, "same as 1st sg." rows to repeat the
+   1st sg., every "x → y" in a note to have x in the `a` cell and y in the `b` cell, and every reconstructed original
+   (`orig`, shown as "*-εσαι → -ῃ") to be one H&Q print (EG_HQ). Every {gk} form must be printed in the trainer's data
+   (an Ending-tables card, the drill pool, or a ⚙ built vocabulary verb such as παύω), hyphens and a trailing "…" aside. */
 const EG_ACT = "ω, εις, ει, ομεν, ετε, ουσι(ν)", EG_MP = "ομαι, ῃ / ει, εται, ομεθα, εσθε, ονται";
+const EG_P6 = ["1st sg.", "2nd sg.", "3rd sg.", "1st pl.", "2nd pl.", "3rd pl."], EG_P4 = ["2nd sg.", "3rd sg.", "2nd pl.", "3rd pl."];
 const ENDINGS_GUIDE = {
   start: "Get the two base sets solid first. Everything else hangs off them.",
   base: {
     title: "Learn these two cold",
     caption: "Present indicative (PP I). Everything else is one of these with a small change.",
-    lines: [{ label: "Active", set: EG_ACT, card: "present|indicative|active" },
-            { label: "Middle/passive", set: EG_MP, card: "present|indicative|passive" }],
+    lines: [{ id: "pA", head: "Present", label: "Active", set: EG_ACT, card: "present|indicative|active" },
+            { id: "pM", head: "Present", label: "Middle/passive", set: EG_MP, card: "present|indicative|passive" }],
     ex: [{ gk: "παιδεύω" }, ", ", { gk: "παιδεύομαι" }],
   },
   tweaks: [
     { n: 1, title: "Add σ", what: "future", pp: "PP II",
-      rule: [{ gk: "παύ-σ-ω" }, ", ", { gk: "παύ-σ-ομαι" }, ". The endings don't change."],
-      lines: [{ label: "Active", pre: "σ", set: EG_ACT, card: "future|indicative|active" },
-              { label: "Middle", pre: "σ", set: EG_MP, card: "future|indicative|middle" }],
+      rule: [{ gk: "παύ-σ-ω" }, ", ", { gk: "παύ-σ-ομαι" }, "."],
+      lines: [{ id: "fA", head: "Future", label: "Active", pre: "σ", set: EG_ACT, card: "future|indicative|active" },
+              { id: "fM", head: "Future", label: "Middle", pre: "σ", set: EG_MP, card: "future|indicative|middle" }],
+      cmp: [{ a: "pA", b: "fA", caption: "Active", rule: "Add σ to the stem. The endings don't change.", changes: Array(6).fill("+ σ") },
+            { a: "pM", b: "fM", caption: "Middle", rule: "Add σ to the stem. The endings don't change.", changes: Array(6).fill("+ σ") }],
       ex: [{ gk: "παιδεύσω" }],
       notes: [["The future passive is the same idea on PP VI: θησ + the middle endings (", { gk: "παιδευθήσομαι" }, ")."]] },
     { n: 2, title: "Lengthen the vowel", what: "subjunctive", pp: null,
-      rule: ["ο → ω, ε → η (ει → ῃ)."],
-      lines: [{ label: "Active", set: "ω, ῃς, ῃ, ωμεν, ητε, ωσι(ν)", card: "present|subjunctive|active",
+      lines: [{ id: "sA", head: "Subjunctive", label: "Active", set: "ω, ῃς, ῃ, ωμεν, ητε, ωσι(ν)", card: "present|subjunctive|active",
                 also: ["aorist|subjunctive|active", "λείπω|aorist|subjunctive|active"] },
-              { label: "Middle/passive", set: "ωμαι, ῃ, ηται, ωμεθα, ησθε, ωνται", card: "present|subjunctive|passive",
+              { id: "sM", head: "Subjunctive", label: "Middle/passive", set: "ωμαι, ῃ, ηται, ωμεθα, ησθε, ωνται", card: "present|subjunctive|passive",
                 also: ["aorist|subjunctive|middle", "λείπω|aorist|subjunctive|middle"] }],
+      cmp: [{ a: "pA", b: "sA", caption: "Active", rule: "Lengthen the vowel: ο → ω, ε → η, ει → ῃ.",
+              changes: ["no change", "ει → ῃ", "ει → ῃ", "ο → ω", "ε → η", "ου → ω"] },
+            { a: "pM", b: "sM", caption: "Middle/passive", rule: "Lengthen the vowel: ο → ω, ε → η, ει → ῃ.",
+              changes: ["ο → ω", "ει → ῃ (ῃ stays)", "ε → η", "ο → ω", "ε → η", "ο → ω"] }],
       ex: [{ gk: "παιδεύωμεν" }],
       notes: [["The aorist subjunctive takes the same endings on the aorist stem, with no augment (", { gk: "παιδεύσω" }, ", ", { gk: "λίπω" }, ")."]] },
-    { n: 3, title: "Swap to the past set", what: "imperfect (+ augment) and 2nd aorist", pp: null,
-      rule: ["Middle: -μαι → -μην, -σαι → -ου, -ται → -το, -νται → -ντο."],
-      lines: [{ label: "Active", set: "ον, ες, ε(ν), ομεν, ετε, ον", card: "imperfect|indicative|active", also: ["λείπω|aorist|indicative|active"] },
-              { label: "Middle/passive", set: "ομην, ου, ετο, ομεθα, εσθε, οντο", card: "imperfect|indicative|passive", also: ["λείπω|aorist|indicative|middle"] }],
-      sub: "First aorist: the same past set with α:",
-      lines2: [{ label: "Active", set: "α, ας, ε(ν), αμεν, ατε, αν", card: "aorist|indicative|active" },
-               { label: "Middle", set: "αμην, ω, ατο, αμεθα, ασθε, αντο", card: "aorist|indicative|middle" }],
-      ex: [{ gk: "ἐπαίδευον" }, " · 2nd aorist ", { gk: "ἔλιπον" }, " · 1st aorist ", { gk: "ἐπαίδευσα" }] },
+    { n: 3, title: "Swap to the past set", what: "imperfect (+ augment), 2nd and 1st aorist", pp: null,
+      lines: [{ id: "iA", head: "Past (imperfect)", label: "Active", set: "ον, ες, ε(ν), ομεν, ετε, ον", card: "imperfect|indicative|active", also: ["λείπω|aorist|indicative|active"] },
+              { id: "iM", head: "Past (imperfect)", label: "Middle/passive", set: "ομην, ου, ετο, ομεθα, εσθε, οντο", card: "imperfect|indicative|passive", also: ["λείπω|aorist|indicative|middle"] },
+              { id: "aA", head: "1st aorist", label: "Active", set: "α, ας, ε(ν), αμεν, ατε, αν", card: "aorist|indicative|active" },
+              { id: "aM", head: "1st aorist", label: "Middle", set: "αμην, ω, ατο, αμεθα, ασθε, αντο", card: "aorist|indicative|middle" }],
+      cmp: [{ a: "pA", b: "iA", caption: "Active", rule: "The ι drops out, and the 3rd pl. copies the 1st sg.",
+              changes: ["ω → ον", "drop the ι", "drop the ι", "no change", "no change", "same as 1st sg."] },
+            { a: "pM", b: "iM", caption: "Middle/passive", rule: "Where the present ends in -αι, the past ends in -ο (-ην in the 1st sg.); the 1st/2nd pl. don't change.",
+              orig: { 1: { a: "εσαι", b: "εσο" } },
+              changes: ["αι → ην", "αι → ο, then the σ drops out and ε + ο blend into ου", "αι → ο", "no change", "no change", "αι → ο"] },
+            { a: "iA", b: "aA", caption: "Active", rule: "1st aorist: α where the past set has ο or ε; the 3rd sg. keeps its ε.",
+              changes: ["ο → α", "ε → α", "no change (keeps ε)", "ο → α", "ε → α", "ο → α"] },
+            { a: "iM", b: "aM", caption: "Middle", rule: "1st aorist middle: α where the past set has ο or ε.",
+              orig: { 1: { a: "εσο", b: "ασο" } },
+              changes: ["ο → α", "ε → α, then the σ drops out and α + ο blend into ω", "ε → α", "ο → α", "ε → α", "ο → α"] }],
+      ex: [{ gk: "ἐπαίδευον" }, " · 2nd aorist ", { gk: "ἔλιπον" }, " · 1st aorist ", { gk: "ἐπαίδευσα" }],
+      notes: [["The 2nd aorist takes the past set as it is, on its own stem (", { gk: "ἔλιπον" }, ")."]] },
     { n: 4, title: "Insert οι", what: "optative", pp: null,
-      rule: ["οι + the past set."],
-      lines: [{ label: "Active", set: "οιμι, οις, οι, οιμεν, οιτε, οιεν", card: "present|optative|active", also: ["λείπω|aorist|optative|active"] },
-              { label: "Middle/passive", set: "οιμην, οιο, οιτο, οιμεθα, οισθε, οιντο", card: "present|optative|passive", also: ["λείπω|aorist|optative|middle"] }],
-      sub: ["The first aorist uses αι: ", { gk: "παύσαιμι" }, "."],
-      lines2: [{ label: "Active", set: "αιμι, αις, αι, αιμεν, αιτε, αιεν", card: "aorist|optative|active", alts: "ειας, ειε(ν), ειαν" },
-               { label: "Middle", set: "αιμην, αιο, αιτο, αιμεθα, αισθε, αιντο", card: "aorist|optative|middle" }],
-      ex: [{ gk: "παιδεύοιμι" }],
-      notes: [["The active 1st sg. (-οιμι) and 3rd pl. (-οιεν) are the two that don't follow the past set."],
-              ["H&Q also print -ειας, -ειε(ν), -ειαν for the 1st aorist active 2nd sg., 3rd sg. and 3rd pl. (", { gk: "παιδεύσειας" }, ", ",
+      lines: [{ id: "oA", head: "Optative", label: "Active", set: "οιμι, οις, οι, οιμεν, οιτε, οιεν", card: "present|optative|active", also: ["λείπω|aorist|optative|active"] },
+              { id: "oM", head: "Optative", label: "Middle/passive", set: "οιμην, οιο, οιτο, οιμεθα, οισθε, οιντο", card: "present|optative|passive", also: ["λείπω|aorist|optative|middle"] },
+              { id: "oaA", head: "1st aor. optative", label: "Active", set: "αιμι, αις, αι, αιμεν, αιτε, αιεν", card: "aorist|optative|active", alts: "ειας, ειε(ν), ειαν" },
+              { id: "oaM", head: "1st aor. optative", label: "Middle", set: "αιμην, αιο, αιτο, αιμεθα, αισθε, αιντο", card: "aorist|optative|middle" }],
+      cmp: [{ a: "iA", b: "oA", caption: "Active", rule: "οι + the past set; the 1st sg. and 3rd pl. are the exceptions.",
+              changes: ["exception: -οιμι", "ε → οι", "ε → οι", "ο → οι", "ε → οι", "exception: -οιεν"] },
+            { a: "iM", b: "oM", caption: "Middle/passive", rule: "οι + the past middle set.",
+              changes: ["ο → οι", "ου → οιο", "ε → οι", "ο → οι", "ε → οι", "ο → οι"] },
+            { a: "oA", b: "oaA", caption: "Active", rule: "1st aorist: αι instead of οι.", changes: Array(6).fill("οι → αι") },
+            { a: "oM", b: "oaM", caption: "Middle", rule: "1st aorist: αι instead of οι.", changes: Array(6).fill("οι → αι") }],
+      ex: [{ gk: "παιδεύοιμι" }, ", ", { gk: "παύσαιμι" }],
+      notes: [["H&Q also print -ειας, -ειε(ν), -ειαν for the 1st aorist active 2nd sg., 3rd sg. and 3rd pl. (", { gk: "παιδεύσειας" }, ", ",
                 { gk: "παιδεύσειε(ν)" }, ", ", { gk: "παιδεύσειαν" }, "). Both sets are right."]] },
   ],
   oddballs: [
-    { title: "Perfect middle/passive", pp: "PP V", rule: ["The middle/passive endings with no vowel in front."],
-      lines: [{ label: "Middle/passive", set: "μαι, σαι, ται, μεθα, σθε, νται", card: "perfect|indicative|passive" }],
-      ex: [{ gk: "πεπαίδευμαι" }],
+    { title: "Perfect middle/passive", pp: "PP V",
+      lines: [{ id: "pfM", head: "Perfect", label: "Middle/passive", set: "μαι, σαι, ται, μεθα, σθε, νται", card: "perfect|indicative|passive" },
+              { id: "ppfM", head: "Pluperfect", label: "Middle/passive", set: "μην, σο, το, μεθα, σθε, ντο", card: "pluperfect|indicative|passive" }],
+      cmp: [{ a: "pM", b: "pfM", caption: "Middle/passive", rule: "No vowel in front: the endings go straight onto the stem.", orig: { 1: { a: "εσαι" } },
+              changes: ["drop the ο", "drop the ε; the σ stays", "drop the ε", "drop the ο", "drop the ε", "drop the ο"] },
+            { a: "iM", b: "ppfM", caption: "Middle/passive", rule: "Pluperfect: augment + the same stem + the past middle set, still with no vowel.", orig: { 1: { a: "εσο" } },
+              changes: ["drop the ο", "drop the ε; the σ stays", "drop the ε", "drop the ο", "drop the ε", "drop the ο"] }],
+      ex: [{ gk: "πεπαίδευμαι" }, " · pluperfect ", { gk: "ἐπεπαιδεύμην" }],
       notes: [["That's a vowel stem like παιδεύω's. A consonant stem changes its last consonant before the ending (",
-                { gk: "γέγραμμαι" }, ", ", { gk: "γέγραψαι" }, ", ", { gk: "γέγραπται" }, "): see the Ending tables."]],
-      also: { text: ["Pluperfect middle/passive: augment + the same stem + the past middle set, still with no vowel (", { gk: "ἐπεπαιδεύμην" }, "):"],
-        lines: [{ label: "Middle/passive", set: "μην, σο, το, μεθα, σθε, ντο", card: "pluperfect|indicative|passive" }] } },
-    { title: "Aorist passive", pp: "PP VI", rule: ["θη + short active endings."],
-      lines: [{ label: "Endings", pre: "θη", set: "ν, ς, —, μεν, τε, σαν", card: "aorist|indicative|passive" }],
+                { gk: "γέγραμμαι" }, ", ", { gk: "γέγραψαι" }, ", ", { gk: "γέγραπται" }, "): see the Ending tables."]] },
+    { title: "Aorist passive", pp: "PP VI",
+      lines: [{ id: "apP", head: "Aorist passive", label: "Endings", pre: "θη", set: "ν, ς, —, μεν, τε, σαν", card: "aorist|indicative|passive" }],
+      cmp: [{ a: "iA", b: "apP", caption: "Aorist passive", rule: "θη + short active endings, where the past set has ο or ε.",
+              changes: ["ο → θη", "ε → θη", "θη, no ending", "ο → θη", "ε → θη", "ον → θησαν"] }],
       ex: [{ gk: "ἐπαύθην" }, ", ", { gk: "ἐπαύθης" }, ", ", { gk: "ἐπαύθη…" }],
       notes: [["Its subjunctive and optative go their own way (", { gk: "παιδευθῶ" }, ", ", { gk: "παιδευθείην" }, "): see the Ending tables."]] },
-    { title: "Perfect active", pp: "PP IV", rule: ["Like the first aorist, but -ᾱσι(ν) in the 3rd pl."],
-      lines: [{ label: "Active", set: "α, ας, ε(ν), αμεν, ατε, ᾱσι(ν)", card: "perfect|indicative|active" }],
-      ex: [{ gk: "πεπαίδευκα" }, ", ", { gk: "πεπαιδεύκᾱσι(ν)" }],
-      also: { text: ["Pluperfect active: augment + the same stem (", { gk: "ἐπεπαιδεύκη" }, "):"],
-        lines: [{ label: "Active", set: "η, ης, ει(ν), εμεν, ετε, εσαν", card: "pluperfect|indicative|active" }] } },
+    { title: "Perfect active", pp: "PP IV",
+      lines: [{ id: "pfA", head: "Perfect", label: "Active", set: "α, ας, ε(ν), αμεν, ατε, ᾱσι(ν)", card: "perfect|indicative|active" },
+              { id: "ppfA", head: "Pluperfect", label: "Active", set: "η, ης, ει(ν), εμεν, ετε, εσαν", card: "pluperfect|indicative|active" }],
+      cmp: [{ a: "aA", b: "pfA", caption: "Active", rule: "The 1st aorist endings on PP IV, except the 3rd pl.",
+              changes: ["no change", "no change", "no change", "no change", "no change", "αν → ᾱσι(ν)"] },
+            { a: "pfA", b: "ppfA", caption: "Active", rule: "Pluperfect: augment + the same stem, with η / ε where the perfect has α.",
+              changes: ["α → η", "α → η", "ε → ει", "α → ε", "α → ε", "ᾱσι(ν) → εσαν"] }],
+      ex: [{ gk: "πεπαίδευκα" }, ", ", { gk: "πεπαιδεύκᾱσι(ν)" }, " · pluperfect ", { gk: "ἐπεπαιδεύκη" }] },
   ],
+  // One table: tense × voice, one ending per cell; each cell names its infinitive card (coverage.mjs check 25: the
+  // card's form is `ex` and ends in `end`, accents included, and every infinitive card in the trainer has a cell).
+  infinitives: {
+    title: "Infinitives: one ending each",
+    rule: "No persons, so each tense and voice has just one ending.",
+    rows: [
+      { tense: "Present", cells: [{ end: "ειν", ex: { gk: "παιδεύειν" }, card: "present|infinitive|active" },
+        { end: "εσθαι", ex: { gk: "παιδεύεσθαι" }, card: "present|infinitive|passive" }, { end: "εσθαι", same: true, card: "present|infinitive|passive" }] },
+      { tense: "1st aorist", cells: [{ end: "σαι", ex: { gk: "παιδεῦσαι" }, card: "aorist|infinitive|active" },
+        { end: "σασθαι", ex: { gk: "παιδεύσασθαι" }, card: "aorist|infinitive|middle" }, { end: "θῆναι", ex: { gk: "παιδευθῆναι" }, card: "aorist|infinitive|passive" }] },
+      { tense: "2nd aorist", cells: [{ end: "εῖν", ex: { gk: "λιπεῖν" }, card: "λείπω|aorist|infinitive|active" },
+        { end: "έσθαι", ex: { gk: "λιπέσθαι" }, card: "λείπω|aorist|infinitive|middle" }, { end: "θῆναι", note: "PP VI", card: "aorist|infinitive|passive" }] },
+      { tense: "Perfect", cells: [{ end: "κέναι", ex: { gk: "πεπαιδευκέναι" }, card: "perfect|infinitive|active" },
+        { end: "σθαι", ex: { gk: "πεπαιδεῦσθαι" }, card: "perfect|infinitive|passive" }, { end: "σθαι", same: true, card: "perfect|infinitive|passive" }] },
+    ],
+    hook: "Middle/passive infinitives end in -σθαι except the aorist passive (-θῆναι).",
+    notes: [
+      ["-θῆναι, -κέναι, -εῖν and -έσθαι always carry the accent shown. The 1st aorist active accents the syllable before -σαι, with a circumflex if it's long (", { gk: "παιδεῦσαι" }, ")."],
+      ["The aorist passive is built on PP VI for every verb, 2nd aorist ones included. A PP VI without θ (γράφω: ἐγράφην) just takes -ῆναι (", { gk: "γραφῆναι" }, ")."],
+      ["Future infinitives (-σειν, -σεσθαι, -θήσεσθαι) come in Unit 16 (H&Q §124, p. 464) and aren't in the trainer yet."],
+    ],
+  },
 };
+
+/* Later units (#/endings-guide, folded away): participles, contract verbs, imperatives, -μι verbs. The trainer has no
+   data for these yet, so EG_HQ records what H&Q print on each page these sections quote (2011 edition, read off the page
+   images: PDF page = printed + 19): endings as "-x", forms as printed, contractions as "αε>ᾱ", reconstructed originals
+   as "*-x". coverage.mjs (check 25) requires every ending a section shows to be in its page's chart (`chart`) and to end
+   the printed form it cites (`p`), every stem marker to sit in its printed genitive, every contraction and form to be
+   on its page, every Greek word in a section's text to be on one of its pages, and every page a section uses to be in
+   its `pages`; their comparison tables (`cmp`, against the finite lines above) follow the same rules as the tweaks'. */
+const EG_HQ = {
+  112: ["*-εσαι"],
+  113: ["*-εσο"],
+  166: ["*-ασο"],
+  205: ["παιδεύων", "παιδεύουσα", "παιδεῦον", "παιδεύοντος", "παιδεύσων", "παιδεύσουσα", "παιδεῦσον", "παιδεύσοντος",
+    "παιδεύσᾱς", "παιδεύσᾱσα", "παιδεῦσαν", "παιδεύσαντος", "λιπών", "λιποῦσα", "λιπόν", "λιπόντος",
+    "πεπαιδευκώς", "πεπαιδευκυῖα", "πεπαιδευκός", "πεπαιδευκότος", "-α"],
+  209: ["παιδευόμενος", "παιδευομένη", "παιδευόμενον", "παιδευομένου", "παιδευσόμενος", "παιδευσομένη", "παιδευσόμενον", "παιδευσομένου",
+    "παιδευσάμενος", "παιδευσαμένη", "παιδευσάμενον", "παιδευσαμένου", "λιπόμενος", "λιπομένη", "λιπόμενον", "λιπομένου",
+    "πεπαιδευμένος", "πεπαιδευμένη", "πεπαιδευμένον", "πεπαιδευμένου"],
+  210: ["παιδευθησόμενος", "παιδευθησομένη", "παιδευθησόμενον", "παιδευθησομένου", "παιδευθείς", "παιδευθεῖσα", "παιδευθέν", "παιδευθέντος"],
+  212: ["-ων", "-ουσα", "-ον", "-οντος", "-ουσης", "-ᾱς", "-ᾱσα", "-αν", "-αντος", "-ᾱσης", "-ών", "-οῦσα", "-όν", "-όντος", "-ούσης",
+    "-ώς", "-υῖα", "-ός", "-ότος", "-υίᾱς", "-ομενος", "-ομενη", "-ομενον", "-αμενος", "-αμενη", "-αμενον", "-μένος", "-μένη", "-μένον",
+    "-ησ-", "-είς", "-εῖσα", "-έν", "-έντος", "-είσης"],
+  232: ["α", "αε>ᾱ", "αει>ᾳ", "αη>ᾱ", "αῃ>ᾳ", "αο>ω", "αοι>ῳ", "αου>ω", "αω>ω", "τῑμῶ", "τῑμᾷς", "τῑμᾷ", "τῑμῶμεν", "τῑμᾶτε", "τῑμῶσι(ν)"],
+  236: ["ε", "εε>ει", "εει>ει", "εη>η", "εῃ>ῃ", "εο>ου", "εοι>οι", "εου>ου", "εω>ω"],
+  237: ["ποιῶ", "ποιεῖς", "ποιεῖ", "ποιοῦμεν", "ποιεῖτε", "ποιοῦσι(ν)"],
+  264: ["ο", "οε>ου", "οει>οι", "οη>ω", "οῃ>οι", "οο>ου", "οοι>οι", "οου>ου", "οω>ω"],
+  265: ["δηλῶ", "δηλοῖς", "δηλοῖ", "δηλοῦμεν", "δηλοῦτε", "δηλοῦσι(ν)"],
+  306: ["παίδευε", "παιδευέτω", "παιδεύετε", "παιδευόντων", "παιδεύου", "παιδευέσθω", "παιδεύεσθε", "παιδευέσθων"],
+  309: ["παίδευσον", "παιδευσάτω", "παιδεύσατε", "παιδευσάντων", "παίδευσαι", "παιδευσάσθω", "παιδεύσασθε", "παιδευσάσθων"],
+  310: ["λίπε", "λιπέτω", "λίπετε", "λιπόντων", "λιποῦ", "λιπέσθω", "λίπεσθε", "λιπέσθων", "παιδεύθητι", "παιδευθήτω", "παιδεύθητε", "παιδευθέντων"],
+  311: ["-ε", "-ετω", "-ετε", "-οντων", "-ου", "-εσθω", "-εσθε", "-εσθων", "-ον", "-ατω", "-ατε", "-αντων", "-αι", "-ασθω", "-ασθε", "-ασθων",
+    "-ηθι", "-ητι", "-ητω", "-ητε", "-εντων", "φ", "χ", "θ"],
+  337: ["-ω", "ἔδωκα", "ἔθηκα", "ἔστην"],
+  339: ["-μι", "-ς", "-σι(ν)", "-μεν", "-τε", "-ᾱσι(ν)", "δίδωμι", "δίδως", "δίδωσι(ν)", "δίδομεν", "δίδοτε", "διδόᾱσι(ν)",
+    "διδω-", "διδο-", "τιθη-", "τιθε-", "ἱστη-", "ἱστα-"],
+  340: ["-μαι", "-σαι", "-ται", "-μεθα", "-σθε", "-νται", "δίδομαι", "δίδοσαι", "δίδοται", "διδόμεθα", "δίδοσθε", "δίδονται",
+    "-ν", "-ς", "-μεν", "-τε", "-σαν"],
+  342: ["-μην", "-σο", "-το", "-μεθα", "-σθε", "-ντο", "ἐδίδουν", "ἐδίδους", "ἐδίδου", "ἐτίθεις", "ἐτίθει"],
+};
+const ENDINGS_GUIDE_LATER = [
+  { id: "participles", title: "Participles", unit: 8, ref: "§§66–68, pp. 205–212", pages: [205, 209, 210, 212],
+    rule: ["Find the stem marker, then decline. Each row gives the nom. sg. masculine, feminine, neuter (chart p. 212)."],
+    groups: [
+      { title: "Active and aorist passive", rows: [
+        { label: "Present", pp: "PP I", marker: "οντ", set: "ων, ουσα, ον", forms: ["παιδεύων", "παιδεύουσα", "παιδεῦον"], gen: "παιδεύοντος", p: 205, chart: 212 },
+        { label: "Future", pp: "PP II", marker: "σοντ", pre: "σ", set: "ων, ουσα, ον", forms: ["παιδεύσων", "παιδεύσουσα", "παιδεῦσον"], gen: "παιδεύσοντος", p: 205, chart: 212 },
+        { label: "1st aorist", pp: "PP III", marker: "σαντ", pre: "σ", set: "ᾱς, ᾱσα, αν", forms: ["παιδεύσᾱς", "παιδεύσᾱσα", "παιδεῦσαν"], gen: "παιδεύσαντος", p: 205, chart: 212 },
+        { label: "2nd aorist", pp: "PP III", marker: "οντ", set: "ών, οῦσα, όν", forms: ["λιπών", "λιποῦσα", "λιπόν"], gen: "λιπόντος", p: 205, chart: 212 },
+        { label: "Perfect", pp: "PP IV", marker: "κοτ", pre: "κ", set: "ώς, υῖα, ός", forms: ["πεπαιδευκώς", "πεπαιδευκυῖα", "πεπαιδευκός"], gen: "πεπαιδευκότος", p: 205, chart: 212 },
+        { label: "Aorist passive", pp: "PP VI", marker: "θεντ", pre: "θ", set: "είς, εῖσα, έν", forms: ["παιδευθείς", "παιδευθεῖσα", "παιδευθέν"], gen: "παιδευθέντος", p: 210, chart: 212 }] },
+      { title: "Middle and passive: -μεν-", rows: [
+        { label: "Present (mid./pass.)", pp: "PP I", marker: "μεν", set: "ομενος, ομενη, ομενον", forms: ["παιδευόμενος", "παιδευομένη", "παιδευόμενον"], gen: "παιδευομένου", p: 209, chart: 212 },
+        { label: "Future middle", pp: "PP II", marker: "μεν", pre: "σ", set: "ομενος, ομενη, ομενον", forms: ["παιδευσόμενος", "παιδευσομένη", "παιδευσόμενον"], gen: "παιδευσομένου", p: 209, chart: 212 },
+        { label: "Future passive", pp: "PP VI", marker: "μεν", pre: "θησ", set: "ομενος, ομενη, ομενον", forms: ["παιδευθησόμενος", "παιδευθησομένη", "παιδευθησόμενον"], gen: "παιδευθησομένου", p: 210, chart: 212 },
+        { label: "1st aorist middle", pp: "PP III", marker: "μεν", pre: "σ", set: "αμενος, αμενη, αμενον", forms: ["παιδευσάμενος", "παιδευσαμένη", "παιδευσάμενον"], gen: "παιδευσαμένου", p: 209, chart: 212 },
+        { label: "2nd aorist middle", pp: "PP III", marker: "μεν", set: "ομενος, ομενη, ομενον", forms: ["λιπόμενος", "λιπομένη", "λιπόμενον"], gen: "λιπομένου", p: 209, chart: 212 },
+        { label: "Perfect (mid./pass.)", pp: "PP V", marker: "μεν", set: "μένος, μένη, μένον", forms: ["πεπαιδευμένος", "πεπαιδευμένη", "πεπαιδευμένον"], gen: "πεπαιδευμένου", p: 209, chart: 212 }] },
+    ],
+    notes: [["Active and aorist passive: masculine and neuter decline like 3rd-declension nouns on the genitive's stem (gen. -οντος, -αντος, -ότος, -έντος), the feminine like a 1st-declension noun in short -α (gen. -ουσης, -ᾱσης, -υίᾱς, -είσης). pp. 205, 212."],
+            ["The middle ones (-ομενος, -αμενος, -μένος) decline like a 1st/2nd-declension adjective. p. 209."],
+            ["Middle = passive in the present and perfect, and every verb builds its aorist passive participle on PP VI. p. 210."]] },
+  { id: "contract", title: "Contract verbs", unit: 9, units: "Units 9–10", ref: "§§73–74, §84, pp. 232–237, 264–265", pages: [232, 236, 237, 264, 265],
+    rule: ["The stem's last vowel (α, ε, ο) merges with the ending's first vowel, but only on PP I (present and imperfect). Accent the uncontracted form; if the accent was on either contracting syllable it stays on the new one, and a contracted last syllable takes a circumflex. p. 232."],
+    vowels: [
+      { v: "α", p: 232, pairs: [["ε", "ᾱ"], ["ει", "ᾳ"], ["η", "ᾱ"], ["ῃ", "ᾳ"], ["ο", "ω"], ["οι", "ῳ"], ["ου", "ω"], ["ω", "ω"]],
+        ex: { lemma: "τῑμάω", forms: ["τῑμῶ", "τῑμᾷς", "τῑμᾷ", "τῑμῶμεν", "τῑμᾶτε", "τῑμῶσι(ν)"], p: 232 } },
+      { v: "ε", p: 236, pairs: [["ε", "ει"], ["ει", "ει"], ["η", "η"], ["ῃ", "ῃ"], ["ο", "ου"], ["οι", "οι"], ["ου", "ου"], ["ω", "ω"]],
+        ex: { lemma: "ποιέω", forms: ["ποιῶ", "ποιεῖς", "ποιεῖ", "ποιοῦμεν", "ποιεῖτε", "ποιοῦσι(ν)"], p: 237 } },
+      { v: "ο", p: 264, pairs: [["ε", "ου"], ["ει", "οι"], ["η", "ω"], ["ῃ", "οι"], ["ο", "ου"], ["οι", "οι"], ["ου", "ου"], ["ω", "ω"]],
+        ex: { lemma: "δηλόω", forms: ["δηλῶ", "δηλοῖς", "δηλοῖ", "δηλοῦμεν", "δηλοῦτε", "δηλοῦσι(ν)"], p: 265 } }],
+    notes: [["The second table is the present indicative active. pp. 232, 237, 265."]] },
+  { id: "imperatives", title: "Imperatives", unit: 11, ref: "§89, pp. 305–311", pages: [306, 309, 310, 311],
+    rule: ["2nd and 3rd person only, on the same stems as the other moods; the aorist stems drop the augment. Endings chart p. 311."],
+    lines: [
+      { id: "impPA", head: "Present", label: "Present active", set: "ε, ετω, ετε, οντων", forms: ["παίδευε", "παιδευέτω", "παιδεύετε", "παιδευόντων"], p: 306, chart: 311 },
+      { id: "impPM", head: "Present", label: "Present middle/passive", set: "ου, εσθω, εσθε, εσθων", forms: ["παιδεύου", "παιδευέσθω", "παιδεύεσθε", "παιδευέσθων"], p: 306, chart: 311 },
+      { id: "impAA", head: "1st aorist", label: "1st aorist active", pre: "σ", set: "ον, ατω, ατε, αντων", forms: ["παίδευσον", "παιδευσάτω", "παιδεύσατε", "παιδευσάντων"], p: 309, chart: 311 },
+      { id: "impAM", head: "1st aorist", label: "1st aorist middle", pre: "σ", set: "αι, ασθω, ασθε, ασθων", forms: ["παίδευσαι", "παιδευσάσθω", "παιδεύσασθε", "παιδευσάσθων"], p: 309, chart: 311 },
+      { id: "impAP", head: "Aorist passive", label: "Aorist passive (PP VI)", pre: "θ", set: "ητι / ηθι, ητω, ητε, εντων", forms: ["παιδεύθητι", "παιδευθήτω", "παιδεύθητε", "παιδευθέντων"], p: 310, chart: 311 }],
+    cmp: [{ a: "impPA", b: "impAA", caption: "Active", persons: EG_P4, rule: "1st aorist: σ + α where the present has ε or ο, but -ον in the 2nd sg.",
+            changes: ["ε → ον", "ε → α", "ε → α", "ο → α"] },
+          { a: "impPM", b: "impAM", caption: "Middle", persons: EG_P4, rule: "1st aorist middle: σ + α where the present has ε or ου.",
+            changes: ["ου → αι", "ε → α", "ε → α", "ε → α"] },
+          { a: "impPA", b: "impAP", caption: "Aorist passive", persons: EG_P4, rule: "Aorist passive: θη where the present active has ε, but θε in the 3rd pl.",
+            changes: ["ε → ητι", "ε → η", "ε → η", "ο → ε"] }],
+    notes: [["The 2nd aorist takes the present endings: λίπε, λιπέτω, λίπετε, λιπόντων; λιποῦ, λιπέσθω, λίπεσθε, λιπέσθων. Its 2nd sg. middle is always a circumflex on the last syllable. p. 310."],
+            ["-ηθι becomes -ητι after a stem ending in φ, χ or θ, so -ητι is the usual one. p. 311."]] },
+  { id: "mi", title: "-μι verbs", unit: 12, ref: "§§99–100, pp. 337–342", pages: [337, 339, 340, 342],
+    rule: ["Athematic: the endings go straight onto the stem, with no thematic vowel. The active singular uses the long-vowel stem (διδω-, τιθη-, ἱστη-), the rest the short one (διδο-, τιθε-, ἱστα-). p. 339."],
+    lines: [
+      { id: "miPA", head: "-μι verb", label: "Present active", set: "μι, ς, σι(ν), μεν, τε, ᾱσι(ν)", forms: ["δίδωμι", "δίδως", "δίδωσι(ν)", "δίδομεν", "δίδοτε", "διδόᾱσι(ν)"], p: 339, chart: 339 },
+      { id: "miPM", head: "-μι verb", label: "Present middle/passive", set: "μαι, σαι, ται, μεθα, σθε, νται", forms: ["δίδομαι", "δίδοσαι", "δίδοται", "διδόμεθα", "δίδοσθε", "δίδονται"], p: 340, chart: 340 },
+      { id: "miIA", head: "-μι verb", label: "Imperfect active (+ augment)", set: "ν, ς, —, μεν, τε, σαν", chart: 340 },
+      { id: "miIM", head: "-μι verb", label: "Imperfect middle/passive (+ augment)", set: "μην, σο, το, μεθα, σθε, ντο", chart: 342 }],
+    cmp: [{ a: "pA", b: "miPA", caption: "Present active", rule: "No thematic vowel: the person markers go straight onto the (long-vowel) stem.",
+            changes: ["ω → μι", "drop the ει: just -ς", "ει → σι(ν)", "drop the ο", "drop the ε", "ου → ᾱ"] },
+          { a: "pM", b: "miPM", caption: "Present middle/passive", rule: "The perfect middle/passive endings: no vowel in front.", orig: { 1: { a: "εσαι" } },
+            changes: ["drop the ο", "drop the ε; the σ stays", "drop the ε", "drop the ο", "drop the ε", "drop the ο"] },
+          { a: "iA", b: "miIA", caption: "Imperfect active", rule: "The past set without its vowel; the 3rd pl. is -σαν.",
+            changes: ["drop the ο", "drop the ε", "no ending", "drop the ο", "drop the ε", "ον → σαν"] },
+          { a: "iM", b: "miIM", caption: "Imperfect middle/passive", rule: "The pluperfect middle/passive endings: no vowel in front.", orig: { 1: { a: "εσο" } },
+            changes: ["drop the ο", "drop the ε; the σ stays", "drop the ε", "drop the ο", "drop the ε", "drop the ο"] }],
+    notes: [["Some imperfects go thematic: ἐδίδουν, ἐδίδους, ἐδίδου; ἐτίθεις, ἐτίθει. p. 342."],
+            ["Only the forms on PP I, III and sometimes IV are new; the rest go like the -ω verbs. The aorists ἔδωκα, ἔθηκα, ἔστην come in Unit 13, the participles in Unit 14. p. 337."]] },
+];
 const egSet = s => s.split(", ").map(x => x.split(" / ").map(e => e === "—" ? "" : e));
 // Every line of endings in the guide, for the view and coverage.mjs (check 25).
 function endingsGuideLines() {
   const G = ENDINGS_GUIDE, out = [];
   const add = (where, ls) => (ls || []).forEach(l => out.push({ where, ...l, endings: egSet(l.set) }));
   add("base", G.base.lines);
-  for (const t of G.tweaks) { add(`tweak ${t.n}`, t.lines); add(`tweak ${t.n}`, t.lines2); }
-  for (const o of G.oddballs) { add(o.title, o.lines); add(o.title, o.also?.lines); }
+  for (const t of G.tweaks) add(`tweak ${t.n}`, t.lines);
+  for (const o of G.oddballs) add(o.title, o.lines);
   return out;
+}
+// Every comparison table, finite and later-unit, for the view and coverage.mjs (check 25).
+function endingsGuideComparisons() {
+  const G = ENDINGS_GUIDE;
+  return [...G.tweaks.map(t => [`tweak ${t.n}`, t.cmp]), ...G.oddballs.map(o => [o.title, o.cmp]), ...ENDINGS_GUIDE_LATER.map(s => [s.title, s.cmp])]
+    .flatMap(([where, cs]) => (cs || []).map(c => ({ where, ...c })));
+}
+// Every infinitive cell in the guide, for coverage.mjs (check 25).
+function endingsGuideInfinitives() {
+  return ENDINGS_GUIDE.infinitives.rows.flatMap(r => r.cells.map((c, i) => ({ tense: r.tense, voice: ["active", "middle", "passive"][i], ...c, ex: c.ex?.gk })));
 }
 // Every Greek form the guide prints ({gk}), for coverage.mjs.
 function endingsGuideForms() {
@@ -5599,18 +5796,83 @@ function endingsGuideForms() {
   walk(ENDINGS_GUIDE);
   return out;
 }
-window.trainerEndingsGuide = { guide: ENDINGS_GUIDE, lines: endingsGuideLines, forms: endingsGuideForms, set: egSet };
+window.trainerEndingsGuide = { guide: ENDINGS_GUIDE, later: ENDINGS_GUIDE_LATER, hq: EG_HQ, lines: endingsGuideLines,
+  comparisons: endingsGuideComparisons, infinitives: endingsGuideInfinitives, forms: endingsGuideForms, set: egSet };
+
+// The letters of `to` that differ from `from` (common start and end trimmed, accents ignored), as [head, changed, tail].
+function egDiff(from, to) {
+  const b = s => [...s].map(c => c.normalize("NFD").replace(/[̀-ͯ]/g, ""));
+  const f = b(from), t = b(to), T = [...to];
+  let i = 0; while (i < f.length && i < t.length && f[i] === t[i]) i++;
+  let j = 0; while (j < f.length - i && j < t.length - i && f[f.length - 1 - j] === t[t.length - 1 - j]) j++;
+  return [T.slice(0, i).join(""), T.slice(i, T.length - j).join(""), T.slice(T.length - j).join("")];
+}
+// A comparison table: person | line a | line b | what changes; b's changed letters highlighted against a.
+function egCmpTable(c, byId) {
+  const A = byId[c.a], B = byId[c.b], P = c.persons || EG_P6, ea = egSet(A.set), eb = egSet(B.set);
+  const nu = x => x.endsWith("(ν)") ? [x.slice(0, -3), "(ν)"] : [x, ""];
+  const cell = (l, alts, i, ref, side) => {
+    const o = c.orig?.[i]?.[side];
+    const parts = alts.map((e, j) => {
+      const s = (l.pre || "") + e;
+      if (!s) return [j ? " / " : "", "—"];
+      if (!ref) return [j ? " / " : "", `-${s}`];
+      // Diff each alternative against the matching one on the left (or its first), "(ν)" aside.
+      const [core, tail] = nu(s), [x, y, z] = egDiff(nu(ref[j] ?? ref[0])[0], core);
+      return [j ? " / " : "", "-", x, y ? h("b", { class: "eg-hl" }, y) : null, z, tail];
+    });
+    return h("td", { lang: "grc" }, o ? [h("span", { class: "eg-orig" }, `*-${o} →`), " "] : null, parts);
+  };
+  return [h("p", { class: "eg-tab-rule" }, h("b", {}, c.rule)),
+    h("div", { class: "pp-wrap" }, h("table", { class: "wl-table eg-table eg-cmp" },
+      h("caption", {}, c.caption),
+      h("thead", {}, h("tr", {}, h("th", { scope: "col" }, h("span", { class: "sr-only" }, "Person")),
+        h("th", { scope: "col" }, A.head), h("th", { scope: "col" }, B.head), h("th", { scope: "col" }, "What changes"))),
+      h("tbody", {}, P.map((p, i) => h("tr", {}, h("th", { scope: "row" }, p),
+        cell(A, ea[i], i, null, "a"), cell(B, eb[i], i, ea[i].map(e => (A.pre || "") + e), "b"),
+        h("td", { class: "eg-chg" }, c.changes[i])))))) ];
+}
+const egLineById = () => Object.fromEntries([...endingsGuideLines(), ...ENDINGS_GUIDE_LATER.flatMap(s => s.lines || [])].map(l => [l.id, l]));
+
+// One folded later-unit section (participles, contract verbs, imperatives, -μι verbs).
+function egLaterSection(sec, byId) {
+  const units = sec.units || `Unit ${sec.unit}`;
+  const gk = t => h("span", { lang: "grc", class: "eg-gk" }, t);
+  const ends = l => [l.pre ? [h("b", { class: "eg-hl" }, l.pre), "+"] : null,
+    egSet(l.set).map((alts, i) => [i ? ", " : "", alts.map((e, j) => [j ? " / " : "", e ? `-${e}` : "—"])])];
+  const table = (cls, caption, heads, rows) => h("div", { class: "pp-wrap" }, h("table", { class: `wl-table eg-table ${cls}` },
+    caption ? h("caption", {}, caption) : null,
+    h("thead", {}, h("tr", {}, heads.map(x => h("th", { scope: "col" }, x)))), h("tbody", {}, rows)));
+  const body = [];
+  for (const g of sec.groups || []) body.push(table("eg-part", g.title, ["Tense", "Stem", "Nom. sg. m, f, n"], g.rows.map(r => h("tr", {},
+    h("th", { scope: "row" }, r.label, " ", h("span", { class: "pp-tag" }, r.pp)),
+    h("td", { lang: "grc" }, `-${r.marker}-`),
+    h("td", { lang: "grc" }, ends(r), h("span", { class: "eg-lx" }, "e.g. ", gk(r.forms[0]), ` (p. ${r.p})`))))));
+  if (sec.vowels) {
+    const V = sec.vowels;
+    body.push(h("p", { class: "eg-tab-rule" }, h("b", {}, "Stem vowel + the ending's first vowel:")),
+      table("eg-cv", "Contractions", ["Ending vowel", ...V.map(v => `-${v.v}- (p. ${v.p})`)], V[0].pairs.map(([a], i) => h("tr", {},
+        h("th", { scope: "row", lang: "grc" }, a), V.map(v => h("td", { lang: "grc" }, h("b", { class: "eg-hl" }, v.pairs[i][1])))))),
+      h("p", { class: "eg-tab-rule" }, h("b", {}, "One example each: present indicative active.")),
+      table("eg-cv", null, ["", ...V.map(v => v.ex.lemma)], EG_P6.map((p, i) => h("tr", {}, h("th", { scope: "row" }, p),
+        V.map(v => h("td", { lang: "grc" }, v.ex.forms[i]))))));
+  }
+  for (const c of sec.cmp || []) body.push(egCmpTable(c, byId));
+  for (const l of sec.lines || []) if (l.forms) body.push(h("p", { class: "eg-lx" }, `${l.label}: `, gk(l.forms.join(", ")), ` (p. ${l.p})`));
+  return h("details", { class: "panel eg-later", id: `eg-${sec.id}` },
+    h("summary", {}, h("span", { class: "eg-later-t" }, sec.title),
+      h("span", { class: "muted eg-later-u" }, `${units} — not yet if you're on Unit ${sec.unit - 1}`)),
+    h("p", { class: "muted eg-note", style: { marginTop: "4px" } }, `H&Q ${units}, ${sec.ref}`),
+    h("p", { class: "eg-rule" }, sec.rule), body,
+    (sec.notes || []).map(n => h("p", { class: "muted eg-note" }, n)));
+}
 
 function endingsGuideView() {
   document.title = "How the endings work · H&Q Greek";
-  const G = ENDINGS_GUIDE;
+  const G = ENDINGS_GUIDE, byId = egLineById(), I = G.infinitives;
   const rich = parts => (Array.isArray(parts) ? parts : [parts]).map(p => typeof p === "string" ? p : h("span", { lang: "grc", class: "eg-gk" }, p.gk));
-  const endList = l => h("span", { class: "eg-ends", lang: "grc" }, l.pre ? [h("b", {}, l.pre), " + "] : null,
-    egSet(l.set).map((alts, i) => [i ? ", " : "", alts.map((e, j) => [j ? " / " : "", e ? `-${e}` : "—"])]));
-  const lineEls = ls => (ls || []).map(l => h("p", { class: "eg-line" }, h("span", { class: "eg-lab" }, l.label), endList(l)));
   const exEl = ex => ex ? h("p", { class: "eg-ex" }, h("span", { class: "eg-lab" }, "e.g."), rich(ex)) : null;
   const notesEl = ns => (ns || []).map(n => h("p", { class: "muted eg-note" }, rich(n)));
-  const P = ["1st sg.", "2nd sg.", "3rd sg.", "1st pl.", "2nd pl.", "3rd pl."];
   const [act, mp] = G.base.lines.map(l => egSet(l.set));
   const fmt = alts => alts.map(e => `-${e}`).join(" / ");
   app().replaceChildren(
@@ -5619,33 +5881,43 @@ function endingsGuideView() {
       h("a", { class: "btn small", href: "#/tables" }, "Ending tables")),
     h("h1", { style: { marginTop: "8px" } }, "How the endings work"),
     h("p", { class: "muted", style: { marginTop: 0, fontSize: "15px" } },
-      "Two base sets, four tweaks, three oddballs. Model verb: παύω. Every ending here is checked against H&Q's παιδεύω paradigms on the Ending tables."),
+      "Two base sets, four tweaks, three oddballs, then the infinitives. Each tweak sits beside the set it comes from, with the changed letters highlighted. Model verb: παύω. Every ending here is checked against H&Q's παιδεύω paradigms on the Ending tables. Later units are folded away at the bottom."),
     h("div", { class: "panel eg-start" }, h("b", {}, "Start here: "), G.start),
     h("section", { class: "wl-unit" },
       h("h2", {}, G.base.title),
       h("div", { class: "pp-wrap" }, h("table", { class: "wl-table eg-table" },
         h("caption", {}, G.base.caption),
         h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Person"), G.base.lines.map(l => h("th", { scope: "col" }, l.label)))),
-        h("tbody", {}, P.map((p, i) => h("tr", {}, h("th", { scope: "row" }, p),
+        h("tbody", {}, EG_P6.map((p, i) => h("tr", {}, h("th", { scope: "row" }, p),
           h("td", { lang: "grc" }, fmt(act[i])), h("td", { lang: "grc" }, fmt(mp[i]))))))),
       exEl(G.base.ex)),
     h("section", { class: "wl-unit" },
       h("h2", {}, "Four tweaks"),
       G.tweaks.map(t => h("div", { class: "panel eg-card" },
         h("h3", {}, `${t.n}. ${t.title}: `, h("span", { class: "eg-what" }, t.what), t.pp ? [" ", h("span", { class: "pp-tag" }, t.pp)] : null),
-        h("p", { class: "eg-rule" }, rich(t.rule)),
-        lineEls(t.lines),
-        t.sub ? h("p", { class: "eg-rule" }, rich(t.sub)) : null,
-        lineEls(t.lines2),
+        t.rule ? h("p", { class: "eg-rule" }, rich(t.rule)) : null,
+        t.cmp.map(c => egCmpTable(c, byId)),
         exEl(t.ex), notesEl(t.notes)))),
     h("section", { class: "wl-unit" },
       h("h2", {}, "Three oddballs"),
       G.oddballs.map(o => h("div", { class: "panel eg-card" },
         h("h3", {}, o.title, " ", h("span", { class: "pp-tag" }, o.pp)),
-        h("p", { class: "eg-rule" }, rich(o.rule)),
-        lineEls(o.lines), exEl(o.ex), notesEl(o.notes),
-        o.also ? [h("p", { class: "eg-rule eg-also" }, rich(o.also.text)), lineEls(o.also.lines)] : null))),
-    h("p", { class: "muted eg-note" }, "Full paradigms, the consonant stems and the infinitives: ",
+        o.cmp.map(c => egCmpTable(c, byId)),
+        exEl(o.ex), notesEl(o.notes)))),
+    h("section", { class: "wl-unit" },
+      h("h2", {}, I.title),
+      h("p", { class: "eg-tab-rule" }, h("b", {}, I.rule)),
+      h("div", { class: "pp-wrap" }, h("table", { class: "wl-table eg-table eg-inf" },
+        h("thead", {}, h("tr", {}, ["Tense", "Active", "Middle", "Passive"].map(x => h("th", { scope: "col" }, x)))),
+        h("tbody", {}, I.rows.map(r => h("tr", {}, h("th", { scope: "row" }, r.tense),
+          r.cells.map(c => h("td", { lang: "grc" }, `-${c.end}`,
+            c.ex ? h("span", { class: "eg-lx" }, c.ex.gk) : c.note ? h("span", { class: "eg-lx" }, c.note) : c.same ? h("span", { class: "eg-lx" }, "= middle") : null))))))),
+      h("div", { class: "panel eg-start eg-hook" }, h("b", {}, "Remember: "), I.hook),
+      notesEl(I.notes)),
+    h("h2", { class: "eg-later-h" }, "Later units"),
+    h("p", { class: "muted eg-note", style: { marginTop: 0 } }, "Folded away until you get there. Tap one to open it."),
+    ENDINGS_GUIDE_LATER.map(s => egLaterSection(s, byId)),
+    h("p", { class: "muted eg-note" }, "Full paradigms and the consonant stems: ",
       h("a", { href: "#/tables" }, "Ending tables"), " · ", h("a", { href: "#/combos" }, "Forms at a glance"), "."));
 }
 
