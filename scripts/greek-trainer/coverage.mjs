@@ -129,7 +129,10 @@
 //      one of its Reference middle tables (Units 1–20) doesn't show the special meaning, or shows the general "stop for
 //      myself" sense where H&Q gives only the special one; the drill grader refuses the special meaning or (so earlier
 //      answers still count) the general senses; or an Ending-tables example verb on a middle card doesn't give it.
-//  25. the "How the endings work" guide (#/endings-guide) drifts from the data (infinitive rows included: each names
+//  25. the "How the endings work" guide (#/endings-guide) drifts from the data (the full form + English under every row:
+//      the form must be its card's for that person and the English the trainer's generated English (EN_FINITE / EN_INF /
+//      the middle senses) for that tense · mood · voice · person, or, for an imperative, H&Q's printed English (EG_HQ_EN);
+//      infinitive rows included: each names
 //      its infinitive card, whose form must be the row's example and end in its ending, accents and all; every
 //      infinitive card must have a cell; every comparison table's "no change" / "+ σ" / "same as 1st sg." / "x → y" note must
 //      fit its two cells, and a reconstructed original (*-εσαι) must be one H&Q print; the folded later-unit sections, which have no trainer data, must cite a unit and
@@ -1477,7 +1480,54 @@ const guide = (() => {
   for (const v of trainer.built.verbs) for (const p of v.paradigms) for (const c of p.forms) for (const f of c) known.add(nfc(f));
   const forms = EG.forms();
   for (const f of forms) if (!known.has(nfc(f.replace(/-/g, "").replace(/…$/, "")))) bad.push(`endings guide: “${f}” isn't a form in the trainer's data`);
-  return { bad, lines, cells, infs, later, cmps, forms: forms.length };
+  // Translations (every row of every table): each model form under a row is printed in its line's card for that
+  // person (a later-unit line: its own forms, already checked against EG_HQ above), and its English is exactly the
+  // trainer's generated English for the card's tense · mood · voice and that person (trainer.englishFor: EN_FINITE /
+  // EN_INF / the middle senses), the middle line of a middle/passive row the middle's; a later-unit line's English
+  // must be H&Q's printed English on its page (EG_HQ_EN). Every base row and every comparison row's new side has one,
+  // with English unless its line is a later-unit one H&Q print no English for. Infinitives: each cell's English is
+  // EN_INF's for its column's voice.
+  let models = 0;
+  const same = (a, b) => JSON.stringify(a || []) === JSON.stringify(b || []);
+  const ms = EG.models(), haveModel = new Set(ms.map(m => `${m.where}|${m.id}|${m.i}`));
+  const hqEn = Object.fromEntries(Object.entries(EG.hqEn || {}).map(([pg, xs]) => [pg, new Set(xs)]));
+  for (const m of ms) {
+    const id = `endings guide (${m.where}, ${m.id}, person ${m.i + 1})`;
+    if (!m.gk) { bad.push(`${id}: no full form shown`); continue; }
+    models++;
+    if (m.card) {
+      const t = cardOf(m.card);
+      if (!t) { bad.push(`${id}: no Ending-tables card ${m.card}`); continue; }
+      const printed = (t.full?.[m.i % 3]?.[m.i < 3 ? 0 : 1] || []).map(nfc);
+      for (const f of m.gk.split(" / ")) if (!printed.includes(nfc(f))) bad.push(`${id}: ${f} isn't the card's form (${printed.join(" / ")})`);
+      const voice = t.voice || "active", want = trainer.englishFor(t.lemma, t.tense, t.mood, voice, m.i);
+      if (!want.length) bad.push(`${id}: the trainer has no English for ${t.lemma} ${t.tense} ${t.mood} ${voice}`);
+      if (!same(m.en, want)) bad.push(`${id}: English “${(m.en || []).join(" / ")}”, but the trainer's is “${want.join(" / ")}”`);
+      const line = byId.get(m.id), wantMid = /^Middle\/passive$/.test(line?.label || "") && voice === "passive" ? trainer.englishFor(t.lemma, t.tense, t.mood, "middle", m.i) : [];
+      if (!same(m.mid, wantMid)) bad.push(`${id}: middle English “${(m.mid || []).join(" / ")}”, but the trainer's is “${wantMid.join(" / ")}”`);
+      if (wantMid.length === 0 && /^Middle\/passive$/.test(line?.label || "")) bad.push(`${id}: a middle/passive row without the middle's English`);
+    } else {
+      const line = byId.get(m.id);
+      if (!line?.forms || nfc(line.forms[m.i]) !== nfc(m.gk)) bad.push(`${id}: ${m.gk} isn't the line's printed form`);
+      for (const e of [...(m.en || []), ...(m.mid || [])]) if (!hqEn[m.page]?.has(e)) bad.push(`${id}: “${e}” isn't H&Q's printed English on p. ${m.page} (EG_HQ_EN)`);
+    }
+  }
+  for (const l of EG.lines()) if (l.where === "base") for (let i = 0; i < 6; i++) if (!haveModel.has(`base|${l.id}|${i}`)) bad.push(`endings guide (base ${l.id}): person ${i + 1} has no full form + English`);
+  for (const c of EG.comparisons()) {
+    const B = byId.get(c.b);
+    if (B && !B.card && !B.forms) continue;   // a chart-only later line (the -μι imperfect): no printed forms to show
+    for (let i = 0; i < (c.persons || [1, 2, 3, 4, 5, 6]).length; i++) {
+      const m = ms.find(x => x.where === c.where && x.id === c.b && x.i === i);
+      if (!m) { bad.push(`endings guide (${c.where}, ${c.caption}: ${c.b}): person ${i + 1} has no full form under it`); continue; }
+      if (!m.en?.length && !m.mid?.length && !(B?.forms && !B.en && !B.mid)) bad.push(`endings guide (${c.where}, ${c.b}): person ${i + 1} has no English`);
+    }
+  }
+  for (const r of EG.infinitives()) {
+    if (!r.ex && !r.same) continue;
+    const t = cardOf(r.card), want = t ? trainer.englishFor(t.lemma, t.tense, "infinitive", r.voice) : [];
+    if (!want.length || !same(r.en, want)) bad.push(`endings guide (infinitives, ${r.tense} ${r.voice}): English “${(r.en || []).join(" / ")}”, but the trainer's is “${want.join(" / ")}”`);
+  }
+  return { bad, lines, cells, infs, later, cmps, forms: forms.length, models };
 })();
 for (const b of guide.bad) failures.push(b);
 for (const b of vocabCards.bad) failures.push(b);
@@ -1517,5 +1567,5 @@ console.log(`greek-trainer: Forms at a glance PP map: ${ppMap.rows} principal-pa
   console.log(`greek-trainer: Vocabulary flashcards: every deck = the Vocabulary list's words, both faces non-empty (${vocabCards.cards} cards over every unit, both scopes). `
     + `Unit only: ${[1, 2, 3, 4, 5].map(u => `U${u} ${z[`${u}|only`]}`).join(", ")}; through: ${[1, 2, 3, 4, 5].map(u => `1–${u} ${z[`${u}|through`]}`).join(", ")}.`); }
 console.log(`greek-trainer: Special middles: ${special.table} verbs in SPECIAL_MIDDLE (H&Q §58 + vocabularies), ${special.tables} Reference middle tables of ${special.verbs} verbs show the special meaning; ${special.examples} Ending-tables example verbs.`);
-console.log(`greek-trainer: How the endings work: ${guide.lines} ending lines (${guide.cells} persons) match their Ending-tables cards; ${guide.infs} infinitive rows match their infinitive cards; ${guide.later} later-unit lines match H&Q's printed pages (EG_HQ); ${guide.cmps} comparison tables' notes fit their cells; ${guide.forms} Greek forms found in the data.`);
+console.log(`greek-trainer: How the endings work: ${guide.lines} ending lines (${guide.cells} persons) match their Ending-tables cards; ${guide.infs} infinitive rows match their infinitive cards; ${guide.later} later-unit lines match H&Q's printed pages (EG_HQ); ${guide.cmps} comparison tables' notes fit their cells; ${guide.forms} Greek forms found in the data; ${guide.models} full forms under the rows carry the trainer's English.`);
 console.log("greek-trainer coverage check passed.");
