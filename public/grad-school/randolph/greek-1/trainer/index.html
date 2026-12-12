@@ -584,6 +584,14 @@ table.ref-table { margin: 0; font-size: clamp(16px, 4.2vw, 20px); }
 .eg-table tr.eg-has-model > td { border-bottom: 0; padding-bottom: 2px; }
 .eg-table.eg-cmp tr.eg-model-row > td { font-family: inherit; font-size: 14px; padding: 0 4px 8px; overflow-wrap: normal; border-bottom: 1px solid var(--line); }
 .eg-model-row .eg-model { margin-top: 0; }
+.eg-table.eg-cmp th.eg-to, .eg-table.eg-cmp tr.eg-model-row > td.eg-to-cell, .eg-to-line { background: var(--accent-soft); }
+.eg-table.eg-cmp tr.eg-model-row > td.eg-to-cell { border-left: 3px solid var(--accent); padding: 4px 6px 8px; }
+.eg-to-line { display: block; }
+td.eg-to-cell .eg-to-line { background: none; }
+.eg-table.eg-cmp tr.eg-model-row > td[colspan="3"] .eg-to-line { margin-top: 4px; border-left: 3px solid var(--accent); padding: 2px 6px 4px; }
+.eg-to-lab { color: var(--accent); text-transform: none; letter-spacing: 0; font-size: 12px; }
+.eg-to-line .eg-model { display: inline; }
+.eg-same { display: block; margin-top: 2px; font-size: 12px; font-style: italic; color: var(--muted); }
 .eg-en-note { margin-top: 4px; }
 .eg-table td .eg-lx .eg-gk { font-size: 15px; }
 .eg-cmp .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -5923,17 +5931,26 @@ function egCmpTable(c, byId) {
     h("div", { class: "pp-wrap" }, h("table", { class: "wl-table eg-table eg-cmp" },
       h("caption", {}, c.caption),
       h("thead", {}, h("tr", {}, h("th", { scope: "col" }, h("span", { class: "sr-only" }, "Person")),
-        h("th", { scope: "col" }, A.head), h("th", { scope: "col" }, B.head), h("th", { scope: "col" }, "What changes"))),
+        h("th", { scope: "col" }, A.head), h("th", { scope: "col", class: "eg-to" }, B.head), h("th", { scope: "col" }, "What changes"))),
       h("tbody", {}, P.map((p, i) => {
         const mb = egModel(B, i), ma = egShowFrom(c, byId) ? egModel(A, i) : null;
+        // Same spelling as the "from" form (present subjunctive παιδεύω = present indicative παιδεύω): say so.
+        const a0 = mb && egModel(A, i), same = a0 && nfc(a0.gk) === nfc(mb.gk)
+          ? `same spelling as the ${A.card ? A.card.split("|").slice(0, 2).join(" ") : A.label.toLowerCase()}` : null;
+        // The full form + English sits under the "to" column (tinted like it), labelled with that column's name; when the
+        // "from" side's form is shown too, the line spans from the "from" column and labels both.
+        const toLine = mb ? h("span", { class: "eg-to-line" }, h("span", { class: "eg-mhead eg-to-lab" }, `${egToLabel(B.head)}:`),
+          egModelEl(mb), same ? h("span", { class: "eg-same" }, same) : null) : null;
         return [h("tr", { class: mb || ma ? "eg-has-model" : null }, h("th", { scope: "row", rowspan: mb || ma ? 2 : null }, p),
           cell(A, ea[i], i, null, "a"), cell(B, eb[i], i, ea[i].map(e => (A.pre || "") + e), "b"),
           h("td", { class: "eg-chg" }, c.changes[i])),
-          mb || ma ? h("tr", { class: "eg-model-row" }, h("td", { colspan: 3 },
-            ma ? egModelEl(ma, A.head) : null, egModelEl(mb, ma ? B.head : null))) : null];
+          mb || ma ? h("tr", { class: "eg-model-row" }, ma
+            ? h("td", { colspan: 3 }, egModelEl(ma, `${egToLabel(A.head)}:`), toLine)
+            : [h("td", { "aria-hidden": "true" }), h("td", { colspan: 2, class: "eg-to-cell" }, toLine)]) : null];
       })))),
     /subjunctive|optative/.test(B.card || "") ? h("p", { class: "muted eg-note eg-en-note" }, window.trainerEnNotes.mood) : null ];
 }
+const egToLabel = head => head.replace(/^Past \((\w+)\)$/, (_, t) => t[0].toUpperCase() + t.slice(1));
 const egLineById = () => Object.fromEntries([...endingsGuideLines(), ...ENDINGS_GUIDE_LATER.flatMap(s => s.lines || [])].map(l => [l.id, l]));
 
 // One folded later-unit section (participles, contract verbs, imperatives, -μι verbs).
