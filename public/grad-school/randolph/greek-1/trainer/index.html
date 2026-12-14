@@ -565,33 +565,42 @@ table.ref-table { margin: 0; font-size: clamp(16px, 4.2vw, 20px); }
 .eg-table.eg-cmp th[scope="col"], .eg-table.eg-inf th[scope="col"], .eg-table.eg-part th[scope="col"], .eg-table.eg-cv th[scope="col"] { font-size: 13px; padding: 6px 4px; text-transform: none; letter-spacing: 0; overflow-wrap: normal; word-break: normal; hyphens: auto; }
 .eg-table.eg-cmp td, .eg-table.eg-inf td, .eg-table.eg-part td, .eg-table.eg-cv td { font-size: 18px; padding: 8px 4px; overflow-wrap: anywhere; vertical-align: top; }
 .eg-cmp th:first-child { width: 17%; }
-.eg-cmp th:nth-child(2), .eg-cmp th:nth-child(3) { width: 25%; }
+.eg-cmp:not(.eg-cmp-en) th:nth-child(2), .eg-cmp:not(.eg-cmp-en) th:nth-child(3) { width: 25%; }
+.eg-cmp.eg-cmp-en th:first-child { width: 12%; }
+.eg-cmp.eg-cmp-en th.eg-gk-h { width: 18%; }
+.eg-cmp.eg-cmp-en th.eg-en-h { width: 20%; }
 .eg-table.eg-cmp td.eg-chg { font-family: inherit; font-size: 14px; line-height: 1.35; color: var(--muted); }
-.eg-inf th:first-child, .eg-part th:first-child { width: 28%; }
+.eg-part th:first-child { width: 28%; }
 .eg-part th:nth-child(2) { width: 22%; }
 .eg-table.eg-cmp th[scope="row"], .eg-table.eg-part th[scope="row"], .eg-table.eg-cv th[scope="row"] { vertical-align: top; }
 .eg-cv th:first-child { width: 22%; }
 .eg-hl { color: var(--accent); background: var(--accent-soft); font-weight: 750; border-radius: 3px; padding: 0 1px; }
 .eg-orig { color: var(--muted); font-size: 15px; }
 .eg-table td .eg-lx { font-size: 13px; }
-.eg-table td .eg-lx.eg-en { font-family: var(--ui); line-height: 1.3; margin-top: 2px; overflow-wrap: normal; word-break: normal; }
-/* Model form + English: a small second line in a base-table cell, a full-width row under a comparison row. */
+/* English never shares a cell with the Greek: each Greek column with a translation is followed by its own English column.
+   The tables scroll sideways inside .eg-wrap on a phone rather than squeezing the words, and never widen the page. */
+.pp-wrap.eg-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .eg-model { display: block; margin-top: 4px; font-size: 14px; line-height: 1.4; }
 .eg-mgk { font-family: var(--greek); font-size: 16px; color: var(--ink); }
 .eg-en { font-family: var(--ui); color: var(--muted); overflow-wrap: normal; word-break: normal; }
 .eg-vtag { font-family: var(--ui); font-size: 12px; font-weight: 650; color: var(--muted); }
-.eg-mhead { display: inline-block; margin-right: 6px; font-family: var(--ui); font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
-.eg-table tr.eg-has-model > td { border-bottom: 0; padding-bottom: 2px; }
-.eg-table.eg-cmp tr.eg-model-row > td { font-family: inherit; font-size: 14px; padding: 0 4px 8px; overflow-wrap: normal; border-bottom: 1px solid var(--line); }
-.eg-model-row .eg-model { margin-top: 0; }
-.eg-table.eg-cmp th.eg-to, .eg-table.eg-cmp tr.eg-model-row > td.eg-to-cell, .eg-to-line { background: var(--accent-soft); }
-.eg-table.eg-cmp tr.eg-model-row > td.eg-to-cell { border-left: 3px solid var(--accent); padding: 4px 6px 8px; }
-.eg-to-line { display: block; }
-td.eg-to-cell .eg-to-line { background: none; }
-.eg-table.eg-cmp tr.eg-model-row > td[colspan="3"] .eg-to-line { margin-top: 4px; border-left: 3px solid var(--accent); padding: 2px 6px 4px; }
-.eg-to-lab { color: var(--accent); text-transform: none; letter-spacing: 0; font-size: 12px; }
-.eg-to-line .eg-model { display: inline; }
-.eg-same { display: block; margin-top: 2px; font-size: 12px; font-style: italic; color: var(--muted); }
+.eg-table td.eg-en-cell, .eg-table.eg-cmp td.eg-en-cell, .eg-table.eg-inf td.eg-en-cell { font-family: var(--ui); font-size: 14px; line-height: 1.4; color: var(--muted); overflow-wrap: normal; word-break: normal; hyphens: auto; }
+.eg-en-cell .eg-en-l { display: block; }
+.eg-en-cell .eg-en-l + .eg-en-l { margin-top: 4px; }
+.eg-table th.eg-en-h { color: var(--muted); font-weight: 600; }
+.eg-table.eg-cmp th.eg-to, .eg-table.eg-cmp td.eg-to { background: var(--accent-soft); }
+.eg-same { display: block; margin-top: 2px; font-family: var(--ui); font-size: 12px; font-style: italic; color: var(--muted); }
+/* Base table: Person | Active | English | Middle/passive | English. */
+.eg-table.eg-base { min-width: 680px; }
+.eg-base td.eg-en-cell { width: 26%; min-width: 10em; }
+.eg-base td.eg-en-cell:last-child { width: 30%; min-width: 14em; }
+.eg-table th[scope="row"] { vertical-align: top; }
+/* Comparison tables with English columns, and the infinitives: fixed widths, a floor so a phone scrolls the table. */
+.eg-table.eg-cmp.eg-cmp-en { min-width: 640px; }
+.eg-table.eg-cmp.eg-cmp-en2 { min-width: 800px; }
+.eg-table.eg-inf { min-width: 760px; }
+.eg-inf th:first-child { width: 13%; }
+.eg-inf th.eg-gk-h { width: 13%; }
 .eg-en-note { margin-top: 4px; }
 .eg-table td .eg-lx .eg-gk { font-size: 15px; }
 .eg-cmp .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -5900,22 +5909,23 @@ function egDiff(from, to) {
   let j = 0; while (j < f.length - i && j < t.length - i && f[f.length - 1 - j] === t[t.length - 1 - j]) j++;
   return [T.slice(0, i).join(""), T.slice(i, T.length - j).join(""), T.slice(T.length - j).join("")];
 }
-// A model form and its English: "παιδεύσω · I will educate"; a middle/passive line adds "mid. …" (both middle senses).
-function egModelEl(m, head, stack = false) {
+// A model form (its Greek, a small second line under the ending) and, separately, its English for the English column
+// beside it: "I will educate"; a middle/passive line gives "pass. …" and "mid. …" (both middle senses) on their own lines.
+const egGkEl = m => m ? h("span", { class: "eg-model" }, h("span", { lang: "grc", class: "eg-mgk" }, m.gk)) : null;
+function egEnEl(m) {
   if (!m) return null;
-  const en = xs => h("span", { class: "eg-en", lang: "en" }, xs.join(" / "));
   const mp = m.mid?.length && m.en?.length;
-  return h("span", { class: "eg-model" }, head ? h("span", { class: "eg-mhead" }, head) : null,
-    h("span", { lang: "grc", class: "eg-mgk" }, m.gk),
-    m.en?.length ? [stack ? h("br") : " · ", mp ? h("span", { class: "eg-vtag" }, "pass. ") : null, en(m.en)] : null,
-    m.mid?.length ? [mp || stack ? h("br") : " · ", h("span", { class: "eg-vtag" }, "mid. "), en(m.mid)] : null);
+  const line = (tag, xs) => h("span", { class: "eg-en-l" }, tag ? h("span", { class: "eg-vtag" }, tag) : null, xs.join(" / "));
+  return [m.en?.length ? line(mp ? "pass. " : null, m.en) : null, m.mid?.length ? line("mid. ", m.mid) : null];
 }
-// A comparison table: person | line a | line b | what changes; b's changed letters highlighted against a. Under each
-// person, a full-width line gives the new form in full with its English (and the old one's, when shown nowhere else).
+const egEnTd = (m, cls) => h("td", { class: `eg-en-cell${cls ? " " + cls : ""}`, lang: "en" }, egEnEl(m));
+// A comparison table: person | line a | line b | English | what changes; b's changed letters highlighted against a,
+// its full form under the ending and its English in the column after it (line a gets an English column too when its
+// English is shown nowhere else).
 function egCmpTable(c, byId) {
   const A = byId[c.a], B = byId[c.b], P = c.persons || EG_P6, ea = egSet(A.set), eb = egSet(B.set);
   const nu = x => x.endsWith("(ν)") ? [x.slice(0, -3), "(ν)"] : [x, ""];
-  const cell = (l, alts, i, ref, side) => {
+  const cell = (l, alts, i, ref, side, extra) => {
     const o = c.orig?.[i]?.[side];
     const parts = alts.map((e, j) => {
       const s = (l.pre || "") + e;
@@ -5925,32 +5935,29 @@ function egCmpTable(c, byId) {
       const [core, tail] = nu(s), [x, y, z] = egDiff(nu(ref[j] ?? ref[0])[0], core);
       return [j ? " / " : "", "-", x, y ? h("b", { class: "eg-hl" }, y) : null, z, tail];
     });
-    return h("td", { lang: "grc" }, o ? [h("span", { class: "eg-orig" }, `*-${o} →`), " "] : null, parts);
+    return h("td", { lang: "grc", class: side === "b" ? "eg-to" : null }, o ? [h("span", { class: "eg-orig" }, `*-${o} →`), " "] : null, parts, extra);
   };
+  const showA = egShowFrom(c, byId), showB = P.some((_, i) => egModel(B, i));
+  const enH = x => h("th", { scope: "col", class: "eg-en-h" }, x);
   return [h("p", { class: "eg-tab-rule" }, h("b", {}, c.rule)),
-    h("div", { class: "pp-wrap" }, h("table", { class: "wl-table eg-table eg-cmp" },
+    h("div", { class: "pp-wrap eg-wrap" }, h("table", { class: `wl-table eg-table eg-cmp${showA || showB ? " eg-cmp-en" : ""}${showA && showB ? " eg-cmp-en2" : ""}` },
       h("caption", {}, c.caption),
       h("thead", {}, h("tr", {}, h("th", { scope: "col" }, h("span", { class: "sr-only" }, "Person")),
-        h("th", { scope: "col" }, A.head), h("th", { scope: "col", class: "eg-to" }, B.head), h("th", { scope: "col" }, "What changes"))),
+        h("th", { scope: "col", class: "eg-gk-h" }, A.head), showA ? enH("English") : null,
+        h("th", { scope: "col", class: "eg-to eg-gk-h" }, B.head), showB ? enH("English") : null, h("th", { scope: "col" }, "What changes"))),
       h("tbody", {}, P.map((p, i) => {
-        const mb = egModel(B, i), ma = egShowFrom(c, byId) ? egModel(A, i) : null;
+        const mb = egModel(B, i), ma = showA ? egModel(A, i) : null;
         // Same spelling as the "from" form (present subjunctive παιδεύω = present indicative παιδεύω): say so.
         const a0 = mb && egModel(A, i), same = a0 && nfc(a0.gk) === nfc(mb.gk)
           ? `same spelling as the ${A.card ? A.card.split("|").slice(0, 2).join(" ") : A.label.toLowerCase()}` : null;
-        // The full form + English sits under the "to" column (tinted like it), labelled with that column's name; when the
-        // "from" side's form is shown too, the line spans from the "from" column and labels both.
-        const toLine = mb ? h("span", { class: "eg-to-line" }, h("span", { class: "eg-mhead eg-to-lab" }, `${egToLabel(B.head)}:`),
-          egModelEl(mb), same ? h("span", { class: "eg-same" }, same) : null) : null;
-        return [h("tr", { class: mb || ma ? "eg-has-model" : null }, h("th", { scope: "row", rowspan: mb || ma ? 2 : null }, p),
-          cell(A, ea[i], i, null, "a"), cell(B, eb[i], i, ea[i].map(e => (A.pre || "") + e), "b"),
-          h("td", { class: "eg-chg" }, c.changes[i])),
-          mb || ma ? h("tr", { class: "eg-model-row" }, ma
-            ? h("td", { colspan: 3 }, egModelEl(ma, `${egToLabel(A.head)}:`), toLine)
-            : [h("td", { "aria-hidden": "true" }), h("td", { colspan: 2, class: "eg-to-cell" }, toLine)]) : null];
+        return h("tr", {}, h("th", { scope: "row" }, p),
+          cell(A, ea[i], i, null, "a", egGkEl(ma)), showA ? egEnTd(ma) : null,
+          cell(B, eb[i], i, ea[i].map(e => (A.pre || "") + e), "b", [egGkEl(mb), same ? h("span", { class: "eg-same" }, same) : null]),
+          showB ? egEnTd(mb, "eg-to") : null,
+          h("td", { class: "eg-chg" }, c.changes[i]));
       })))),
     /subjunctive|optative/.test(B.card || "") ? h("p", { class: "muted eg-note eg-en-note" }, window.trainerEnNotes.mood) : null ];
 }
-const egToLabel = head => head.replace(/^Past \((\w+)\)$/, (_, t) => t[0].toUpperCase() + t.slice(1));
 const egLineById = () => Object.fromEntries([...endingsGuideLines(), ...ENDINGS_GUIDE_LATER.flatMap(s => s.lines || [])].map(l => [l.id, l]));
 
 // One folded later-unit section (participles, contract verbs, imperatives, -μι verbs).
@@ -6007,15 +6014,17 @@ async function endingsGuideView() {
       h("a", { class: "btn small", href: "#/tables" }, "Ending tables")),
     h("h1", { style: { marginTop: "8px" } }, "How the endings work"),
     h("p", { class: "muted", style: { marginTop: 0, fontSize: "15px" } },
-      "Two base sets, four tweaks, three oddballs, then the infinitives. Each tweak sits beside the set it comes from, with the changed letters highlighted. Model verb: παιδεύω (λείπω for the 2nd aorist); the short rules use παύω, which goes the same way. Under each row is the full form with its English, as Forms at a glance and the Ending tables' \u201cSounds like\u201d give it. Every ending is checked against H&Q's παιδεύω paradigms on the Ending tables. Later units are folded away at the bottom."),
+      "Two base sets, four tweaks, three oddballs, then the infinitives. Each tweak sits beside the set it comes from, with the changed letters highlighted. Model verb: παιδεύω (λείπω for the 2nd aorist); the short rules use παύω, which goes the same way. Each row gives the full form, with its English in the column beside it, as Forms at a glance and the Ending tables' \u201cSounds like\u201d give it. Every ending is checked against H&Q's παιδεύω paradigms on the Ending tables. Later units are folded away at the bottom."),
     h("div", { class: "panel eg-start" }, h("b", {}, "Start here: "), G.start),
     h("section", { class: "wl-unit" },
       h("h2", {}, G.base.title),
-      h("div", { class: "pp-wrap" }, h("table", { class: "wl-table eg-table" },
+      h("div", { class: "pp-wrap eg-wrap" }, h("table", { class: "wl-table eg-table eg-base" },
         h("caption", {}, G.base.caption),
-        h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Person"), G.base.lines.map(l => h("th", { scope: "col" }, l.label)))),
+        h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Person"),
+          G.base.lines.map(l => [h("th", { scope: "col" }, l.label), h("th", { scope: "col", class: "eg-en-h" }, "English")]))),
         h("tbody", {}, EG_P6.map((p, i) => h("tr", {}, h("th", { scope: "row" }, p),
-          G.base.lines.map((l, k) => h("td", { lang: "grc" }, fmt([act, mp][k][i]), egModelEl(egModel(l, i), null, true)))))))),
+          G.base.lines.map((l, k) => { const m = egModel(l, i);
+            return [h("td", { lang: "grc" }, fmt([act, mp][k][i]), egGkEl(m)), egEnTd(m)]; })))))),
       exEl(G.base.ex), h("p", { class: "muted eg-note eg-en-note" }, window.trainerEnNotes.middle)),
     h("section", { class: "wl-unit" },
       h("h2", {}, "Four tweaks"),
@@ -6033,13 +6042,14 @@ async function endingsGuideView() {
     h("section", { class: "wl-unit" },
       h("h2", {}, I.title),
       h("p", { class: "eg-tab-rule" }, h("b", {}, I.rule)),
-      h("div", { class: "pp-wrap" }, h("table", { class: "wl-table eg-table eg-inf" },
-        h("thead", {}, h("tr", {}, ["Tense", "Active", "Middle", "Passive"].map(x => h("th", { scope: "col" }, x)))),
+      h("div", { class: "pp-wrap eg-wrap" }, h("table", { class: "wl-table eg-table eg-inf" },
+        h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Tense"),
+          ["Active", "Middle", "Passive"].map(x => [h("th", { scope: "col", class: "eg-gk-h" }, x), h("th", { scope: "col", class: "eg-en-h" }, "English")]))),
         h("tbody", {}, I.rows.map(r => h("tr", {}, h("th", { scope: "row" }, r.tense),
           r.cells.map((c, k) => { const en = egInfEn({ ...c, voice: ["active", "middle", "passive"][k] });
-            return h("td", { lang: "grc" }, `-${c.end}`,
-              c.ex ? h("span", { class: "eg-lx" }, c.ex.gk) : c.note ? h("span", { class: "eg-lx" }, c.note) : c.same ? h("span", { class: "eg-lx" }, "= middle") : null,
-              en.length ? h("span", { class: "eg-lx eg-en", lang: "en" }, en.join(" / ")) : null); })))))),
+            return [h("td", { lang: "grc" }, `-${c.end}`,
+              c.ex ? h("span", { class: "eg-lx" }, c.ex.gk) : c.note ? h("span", { class: "eg-lx" }, c.note) : c.same ? h("span", { class: "eg-lx" }, "= middle") : null),
+              h("td", { class: "eg-en-cell", lang: "en" }, en.join(" / "))]; })))))),
       h("div", { class: "panel eg-start eg-hook" }, h("b", {}, "Remember: "), I.hook),
       notesEl(I.notes)),
     h("h2", { class: "eg-later-h" }, "Later units"),
